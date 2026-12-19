@@ -10,8 +10,11 @@ services:
     # Run as you, so files only you can read (e.g. ~/.claude) are readable.
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     ports:
-      # Localhost only: the dashboard has no login.
-      - "127.0.0.1:${CCUSAGE_WEB_PORT:-3000}:3000"
+      # Localhost, plus one LAN address if CCUSAGE_WEB_LAN_IP is set (when it
+      # is not, both lines are the same binding and Docker keeps one).
+      # The dashboard has no login: anyone who can reach these can use it.
+      - "127.0.0.1:${CCUSAGE_WEB_PORT:-3077}:3000"
+      - "${CCUSAGE_WEB_LAN_IP:-127.0.0.1}:${CCUSAGE_WEB_PORT:-3077}:3000"
     environment:
       # Same home path as the host, so ccusage finds every agent's data at its
       # default location and absolute symlinks inside it still resolve.

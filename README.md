@@ -66,11 +66,11 @@ cp .env.example .env    # set HOST_UID / HOST_GID to the output of `id -u` / `id
 docker compose up -d --build
 ```
 
-Then open <http://localhost:3000>.
+Then open <http://localhost:3077>.
 
 How the container is set up:
 
-- **Local access only**: the port is published on `127.0.0.1`, so other computers on your network cannot reach it.
+- **Local access by default**: the port is published on `127.0.0.1` only. To also open it to your local network, set `CCUSAGE_WEB_LAN_IP` to your computer's LAN address (for example `192.168.1.20`; see `ip -4 addr`). It is then published on that address too, and on no other interface. Read [Security and privacy](#security-and-privacy) first.
 - **Reading your usage data**: your home folder is mounted **read-only** at the same path as on the host, so ccusage finds every agent's data in its default location.
   - Agent folders are not mounted one by one: Docker would create any missing folder on the host as an empty, root-owned folder, which can break that agent if you install it later.
 - **Runs as you**: the container runs as `HOST_UID:HOST_GID`, so it can read files only you can read.
@@ -128,7 +128,8 @@ Used by Docker Compose only:
 | Variable | Default | Description |
 |---|---|---|
 | `HOST_UID` / `HOST_GID` | `1000` | User and group the container runs as; set them to the output of `id -u` / `id -g`. The name is not `UID` because bash makes that variable read-only |
-| `CCUSAGE_WEB_PORT` | `3000` | Port on the host (bound to `127.0.0.1` only) |
+| `CCUSAGE_WEB_PORT` | `3077` | Port on the host |
+| `CCUSAGE_WEB_LAN_IP` | (empty) | Also publish the port on this LAN address of the host, e.g. `192.168.1.20`. Empty: `127.0.0.1` only |
 | `TZ` | `Asia/Taipei` | Container timezone, also the default for `CCUSAGE_TIMEZONE` |
 
 Project names are generated automatically by removing the path prefix that all projects share. To change a name, give the project an alias on the Settings page.
@@ -168,7 +169,7 @@ All endpoints are meant for local use and return JSON.
 
 ## Security and privacy
 
-- **No login**: use the dashboard on your own computer only, and do not expose it to a network. Both the Docker setup and `npm start` listen on `127.0.0.1` only.
+- **No login**: by default, both the Docker setup and `npm start` listen on `127.0.0.1` only. If you set `CCUSAGE_WEB_LAN_IP`, anyone on that network can view your usage and change the dashboard's settings, so only do it on a network you trust. Never expose the dashboard to the internet.
 - **Your data stays local**: usage data is read and shown only on your computer. The only outgoing connection is ccusage fetching model prices; set `CCUSAGE_OFFLINE=true` to make none at all.
 - **Other websites cannot change your settings**: the settings API accepts only JSON requests sent from the dashboard itself, so another site cannot change them through your browser.
 - **Only the needed field is read**: from Codex session files, the dashboard reads the working directory (`cwd`) and nothing else, not your conversations.
