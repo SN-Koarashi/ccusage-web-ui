@@ -50,7 +50,8 @@
     "reset": "重設",
     "metric": "指標",
     "metricCost": "費用",
-    "metricTokens": "Token"
+    "metricTokens": "Token",
+    "unattributedGroup": "未歸屬"
   },
   "kpi": {
     "totalCost": "總費用",
@@ -154,10 +155,14 @@
       "title": "模型",
       "subtitle": "各模型的用量"
     },
+    "agents": {
+      "title": "Agent",
+      "subtitle": "在這個專案用過的 agent"
+    },
     "sessions": {
       "title": "Session",
-      "subtitle": "與期間重疊的 session；數字是整個 session 的總和",
-      "unavailable": "ccusage 不提供這個 agent 的 session 資料。",
+      "subtitle": "與期間重疊的 Claude Code session；數字是整個 session 的總和",
+      "unavailable": "ccusage 只提供 Claude Code 的 session 資料。",
       "empty": "這段期間沒有 session"
     }
   },
@@ -183,7 +188,7 @@
       "title": "Agent × 模型",
       "subtitle": "各 agent 使用的模型；佔比為該 agent 內的費用比例"
     },
-    "unattributedNote": "Claude Code 以外的 agent，ccusage 無法依專案拆分，在專案相關頁面會顯示為「(未歸屬)」。"
+    "unattributedNote": "Claude Code 與 Codex 的用量依專案資料夾拆分；其他 agent 目前無法拆分，在專案相關頁面顯示為「(未歸屬)」。"
   },
   "sessions": {
     "count": "Session 數",
@@ -281,11 +286,11 @@
     },
     "aliases": {
       "title": "專案名稱",
-      "subtitle": "替 Claude Code 專案取比較好認的名稱；留白則用自動產生的名稱",
+      "subtitle": "替專案資料夾取比較好認的名稱；留白則用自動產生的名稱",
       "folder": "資料夾",
       "auto": "自動名稱",
       "alias": "自訂名稱",
-      "empty": "目前沒有 Claude Code 專案。"
+      "empty": "目前沒有可命名的專案。"
     },
     "language": {
       "title": "語言"

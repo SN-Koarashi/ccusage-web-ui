@@ -12,7 +12,6 @@ import { MatrixHeatmap } from "@/components/charts/MatrixHeatmap";
 import { DashboardStates } from "@/components/dashboard/DataStates";
 import { FilterBar } from "@/components/filters/FilterBar";
 import { formatCost, formatTokens } from "@/lib/format";
-import { agentLabel } from "@/lib/usage/agents";
 import { groupBy, stackedDaily, type GroupRow } from "@/lib/usage/aggregate";
 import { useDashboard } from "@/lib/usage/useDashboard";
 
@@ -40,7 +39,7 @@ export function MatrixPage() {
         date,
         projectId,
         project: names.project(projectId),
-        agent: agentLabel(names.agentOfProject(projectId)),
+        agent: names.agentsOfProject(projectId),
       };
     });
     return { stacked, rows };

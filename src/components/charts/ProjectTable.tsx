@@ -11,7 +11,6 @@ import { Link, useRouter } from "@/i18n/navigation";
 
 import { ChartCard } from "@/components/charts/ChartCard";
 import { formatCost, formatInteger, formatPercent, formatTokens } from "@/lib/format";
-import { agentLabel } from "@/lib/usage/agents";
 import type { GroupRow } from "@/lib/usage/aggregate";
 
 type Row = GroupRow & { name: string; agent: string; share: number; swatch: string | null };
@@ -23,7 +22,7 @@ type Row = GroupRow & { name: string; agent: string; share: number; swatch: stri
  */
 export function ProjectTable({
   rows,
-  agentOf,
+  agentsOf,
   labelOf,
   swatchOf,
   hrefOf,
@@ -32,7 +31,8 @@ export function ProjectTable({
   subtitle,
 }: {
   rows: GroupRow[];
-  agentOf: (projectId: string) => string;
+  /** Display names of the project's agents. */
+  agentsOf: (projectId: string) => string;
   labelOf: (projectId: string) => string;
   swatchOf: (projectId: string) => string | null;
   /** Detail page of a project; rows link there. */
@@ -50,11 +50,11 @@ export function ProjectTable({
     return rows.map((r) => ({
       ...r,
       name: labelOf(r.key),
-      agent: agentLabel(agentOf(r.key)),
+      agent: agentsOf(r.key),
       share: total > 0 ? r.cost / total : 0,
       swatch: swatchOf(r.key),
     }));
-  }, [rows, labelOf, agentOf, swatchOf]);
+  }, [rows, labelOf, agentsOf, swatchOf]);
 
   const columns = useMemo<GridColDef<Row>[]>(() => {
     const num = (

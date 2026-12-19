@@ -1,4 +1,4 @@
-import { buildProjectNames } from "@/server/ccusage/projectName";
+import { buildProjectNames, folderKey } from "@/server/ccusage/projectName";
 import {
   UNATTRIBUTED,
   type BlockInfo,
@@ -144,8 +144,39 @@ function rowFacts(
   return facts;
 }
 
-export function projectId(agent: string, raw: string): string {
-  return `${agent}:${raw}`;
+/** Project id of a folder, keyed as Claude Code keys it (see {@link folderKey}). */
+export function folderProjectId(raw: string): string {
+  return raw;
+}
+
+/** Project id for an agent's usage that no folder is known for. Folder keys never contain `:`. */
+export function unattributedProjectId(agent: string): string {
+  return `${agent}:${UNATTRIBUTED}`;
+}
+
+/** `ccusage codex session --json --since D --until D`: each session's usage on day D. */
+export interface CodexSessionsReport {
+  sessions?: {
+    sessionId: string;
+    /** Rollout file name without `.jsonl`. */
+    sessionFile?: string;
+    costUSD?: number;
+    inputTokens?: number;
+    outputTokens?: number;
+    cacheCreationTokens?: number;
+    cacheReadTokens?: number;
+    models?: Record<
+      string,
+      { inputTokens?: number; outputTokens?: number; cacheCreationTokens?: number; cacheReadTokens?: number }
+    >;
+  }[];
+}
+
+export interface CodexAttribution {
+  /** Date → that day's per-session report. Days missing here stay unattributed. */
+  days: Map<string, CodexSessionsReport>;
+  /** Rollout file name → folder the session ran in. */
+  cwds: Map<string, string>;
 }
 
 export interface Normalized {
@@ -155,66 +186,177 @@ export interface Normalized {
   models: string[];
 }
 
+const SUMMED = ["input", "output", "cacheCreate", "cacheRead", "reasoning", "cost"] as const;
+/** Float noise allowed when sessions are subtracted from a day's total. */
+const COST_EPSILON = 1e-6;
+
+function tokensOf(f: Pick<Fact, "input" | "output" | "cacheCreate" | "cacheRead">): number {
+  return f.input + f.output + f.cacheCreate + f.cacheRead;
+}
+
+/**
+ * Split one day of Codex usage across folders by the sessions active that day.
+ *
+ * The unified report's row stays the source of truth: sessions are subtracted
+ * from it per model and whatever is left (a session whose rollout file is
+ * gone, say) stays unattributed, so the day's totals always equal ccusage's.
+ * If the sessions ever claim more than the row, the whole day stays
+ * unattributed. A session's cost covers all its models; one that used several
+ * on the same day splits it by each model's average price that day.
+ *
+ * Reasoning tokens stay 0: Codex counts them inside output already.
+ */
+function codexDayFacts(
+  date: string,
+  row: UsageRow,
+  report: CodexSessionsReport | undefined,
+  cwds: Map<string, string>,
+  paths: Map<string, string>,
+): Fact[] {
+  const agent = "codex";
+  const dayFacts = rowFacts(row, { date, agent, projectId: unattributedProjectId(agent) });
+  if (!report?.sessions?.length) return dayFacts;
+
+  const dayByModel = new Map(dayFacts.map((f) => [f.model, f]));
+  const price = (model: string) => {
+    const f = dayByModel.get(model);
+    const tokens = f ? tokensOf(f) : 0;
+    return f && tokens > 0 ? f.cost / tokens : 0;
+  };
+
+  const attributed: Fact[] = [];
+  const sessionPaths = new Map<string, string>();
+  for (const s of report.sessions) {
+    const cwd = cwds.get(s.sessionFile ?? s.sessionId.split("/").at(-1) ?? "");
+    if (!cwd) continue;
+    const raw = folderKey(cwd);
+    sessionPaths.set(raw, cwd);
+
+    const models = Object.entries(s.models ?? {});
+    const parts = (
+      models.length > 0
+        ? models
+        : [[row.modelsUsed?.[0] ?? UNKNOWN_MODEL, s] as const]
+    ).map(([model, m]) => ({
+      model: model || UNKNOWN_MODEL,
+      input: n(m.inputTokens),
+      output: n(m.outputTokens),
+      cacheCreate: n(m.cacheCreationTokens),
+      cacheRead: n(m.cacheReadTokens),
+    }));
+    let weights = parts.map((p) => tokensOf(p) * price(p.model));
+    if (!weights.some((w) => w > 0)) weights = parts.map(tokensOf);
+    const weightSum = weights.reduce((a, b) => a + b, 0);
+
+    parts.forEach((p, i) => {
+      attributed.push({
+        ...p,
+        date,
+        agent,
+        projectId: folderProjectId(raw),
+        reasoning: 0,
+        cost: weightSum > 0 ? (n(s.costUSD) * weights[i]) / weightSum : i === 0 ? n(s.costUSD) : 0,
+      });
+    });
+  }
+
+  const residual = new Map(dayFacts.map((f) => [f.model, { ...f }]));
+  for (const f of attributed) {
+    const r = residual.get(f.model);
+    if (!r) return dayFacts;
+    for (const k of SUMMED) r[k] -= f[k];
+  }
+  const out = attributed;
+  for (const r of residual.values()) {
+    if (SUMMED.some((k) => r[k] < (k === "cost" ? -COST_EPSILON : 0))) return dayFacts;
+    if (Math.abs(r.cost) < COST_EPSILON) r.cost = 0;
+    if (r.cost > 0 || tokensOf(r) > 0) out.push(r);
+  }
+  for (const [raw, cwd] of sessionPaths) paths.set(raw, cwd);
+  return out;
+}
+
+/** Sum facts that share date, agent, project and model (several sessions, say). */
+function mergeFacts(facts: Fact[]): Fact[] {
+  const merged = new Map<string, Fact>();
+  for (const f of facts) {
+    const key = `${f.date}\u0000${f.agent}\u0000${f.projectId}\u0000${f.model}`;
+    const into = merged.get(key);
+    if (!into) merged.set(key, { ...f });
+    else for (const k of SUMMED) into[k] += f[k];
+  }
+  return [...merged.values()].sort(
+    (a, b) =>
+      a.date.localeCompare(b.date) ||
+      a.projectId.localeCompare(b.projectId) ||
+      a.agent.localeCompare(b.agent) ||
+      a.model.localeCompare(b.model),
+  );
+}
+
 export function normalize(
   claude: ClaudeInstancesReport,
   unified: UnifiedDailyReport,
   aliases: Map<string, string>,
+  codex?: CodexAttribution,
 ): Normalized {
-  const facts: Fact[] = [];
-  const projects = new Map<string, ProjectInfo>();
+  const raw: Fact[] = [];
+  /** Folder key → real path, where an agent recorded one. */
+  const paths = new Map<string, string>();
 
-  // Claude: per project, from the --instances report.
-  const claudeProjects = claude.projects ?? {};
-  const names = buildProjectNames(Object.keys(claudeProjects), aliases);
-  for (const [raw, rows] of Object.entries(claudeProjects)) {
-    const id = projectId("claude", raw);
-    projects.set(id, {
-      id,
-      agent: "claude",
-      raw,
-      name: names.get(raw) ?? raw,
-      unattributed: false,
-    });
+  // Claude: per folder, from the --instances report.
+  for (const [key, rows] of Object.entries(claude.projects ?? {})) {
+    const id = folderProjectId(key);
     for (const row of rows) {
-      facts.push(...rowFacts(row, { date: row.date, agent: "claude", projectId: id }));
+      raw.push(...rowFacts(row, { date: row.date, agent: "claude", projectId: id }));
     }
   }
 
-  // Every other agent: ccusage cannot attribute usage to a project yet.
-  // The unified report also contains Claude; skip it, or Claude counts twice.
+  // Every other agent, per day. Codex is split by folder through its session
+  // files; the rest cannot be attributed yet. The unified report also
+  // contains Claude: skip it, or Claude counts twice.
   for (const day of unified.daily ?? []) {
     for (const row of day.agents ?? []) {
       if (row.agent === "claude") continue;
-      const id = projectId(row.agent, UNATTRIBUTED);
-      if (!projects.has(id)) {
-        projects.set(id, {
-          id,
-          agent: row.agent,
-          raw: UNATTRIBUTED,
-          name: "",
-          unattributed: true,
-        });
+      if (row.agent === "codex" && codex) {
+        raw.push(...codexDayFacts(day.period, row, codex.days.get(day.period), codex.cwds, paths));
+      } else {
+        raw.push(...rowFacts(row, { date: day.period, agent: row.agent, projectId: unattributedProjectId(row.agent) }));
       }
-      facts.push(...rowFacts(row, { date: day.period, agent: row.agent, projectId: id }));
     }
   }
 
-  facts.sort(
-    (a, b) =>
-      a.date.localeCompare(b.date) ||
-      a.projectId.localeCompare(b.projectId) ||
-      a.model.localeCompare(b.model),
-  );
+  const facts = mergeFacts(raw);
 
-  // Only list projects that still have facts after empty rows were dropped.
-  const used = new Set(facts.map((f) => f.projectId));
-  const projectList = [...projects.values()]
-    .filter((p) => used.has(p.id))
-    .sort((a, b) => a.agent.localeCompare(b.agent) || a.name.localeCompare(b.name));
+  // Projects: every id with facts left (empty rows were dropped), its agents
+  // ordered by cost.
+  const agentCost = new Map<string, Map<string, number>>();
+  const unattributedAgent = new Map<string, string>();
+  for (const f of facts) {
+    const costs = agentCost.get(f.projectId) ?? new Map<string, number>();
+    costs.set(f.agent, (costs.get(f.agent) ?? 0) + f.cost);
+    agentCost.set(f.projectId, costs);
+    if (f.projectId === unattributedProjectId(f.agent)) unattributedAgent.set(f.projectId, f.agent);
+  }
+  const folders = [...agentCost.keys()].filter((id) => !unattributedAgent.has(id));
+  const names = buildProjectNames(folders, aliases);
+
+  const projects: ProjectInfo[] = [...agentCost].map(([id, costs]) => {
+    const agents = [...costs].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([a]) => a);
+    return unattributedAgent.has(id)
+      ? { id, agents, raw: UNATTRIBUTED, path: null, name: "", unattributed: true }
+      : { id, agents, raw: id, path: paths.get(id) ?? null, name: names.get(id) ?? id, unattributed: false };
+  });
+  projects.sort(
+    (a, b) =>
+      Number(a.unattributed) - Number(b.unattributed) ||
+      a.name.localeCompare(b.name) ||
+      a.id.localeCompare(b.id),
+  );
 
   return {
     facts,
-    projects: projectList,
+    projects,
     agents: [...new Set(facts.map((f) => f.agent))].sort(),
     models: [...new Set(facts.map((f) => f.model))].sort(),
   };
@@ -241,7 +383,7 @@ export function normalizeSessions(report: ClaudeSessionsReport, timeZone: string
       return {
         id: s.sessionId,
         agent: "claude",
-        projectId: projectId("claude", s.projectPath),
+        projectId: folderProjectId(s.projectPath),
         firstActivity: first,
         lastActivity: s.lastActivity,
         firstDate: dateIn(first, timeZone),

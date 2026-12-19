@@ -8,9 +8,12 @@ import {
   type ClaudeInstancesReport,
   type ClaudeSessionDetailReport,
   type ClaudeSessionsReport,
+  type CodexAttribution,
+  type CodexSessionsReport,
   type Normalized,
   type UnifiedDailyReport,
 } from "@/server/ccusage/normalize";
+import { codexSessionCwds } from "@/server/ccusage/codexRollouts";
 import { ccusageVersion, runJson } from "@/server/ccusage/runner";
 import type {
   BlockInfo,
@@ -65,8 +68,10 @@ async function load(config: ServerConfig): Promise<Snapshot> {
     ccusageVersion(config),
   ]);
 
+  const codex = await loadCodexAttribution(config, unified);
+
   return {
-    ...normalize(claude, unified, config.projectAliases),
+    ...normalize(claude, unified, config.projectAliases, codex),
     sessions: normalizeSessions(sessions, config.timezone),
     blocks: normalizeBlocks(blocks, config.timezone),
     fetchedAt: Date.now(),
@@ -78,6 +83,44 @@ async function load(config: ServerConfig): Promise<Snapshot> {
       ccusageVersion: version,
     },
   };
+}
+
+const CODEX_CONCURRENCY = 4;
+
+/**
+ * Codex usage per folder: ccusage filters `codex session` by entry date, so one
+ * run per day with Codex usage gives each session's share of that day; the
+ * session's rollout file names its folder. Best effort: on failure Codex usage
+ * stays unattributed instead of failing the whole snapshot.
+ */
+async function loadCodexAttribution(
+  config: ServerConfig,
+  unified: UnifiedDailyReport,
+): Promise<CodexAttribution | undefined> {
+  const dates = (unified.daily ?? [])
+    .filter((d) => d.agents?.some((a) => a.agent === "codex"))
+    .map((d) => d.period);
+  if (dates.length === 0) return undefined;
+
+  try {
+    const cwds = codexSessionCwds();
+    const days = new Map<string, CodexSessionsReport>();
+    let next = 0;
+    const worker = async () => {
+      while (next < dates.length) {
+        const date = dates[next++];
+        days.set(
+          date,
+          await runJson<CodexSessionsReport>(config, ["codex", "session", "--since", date, "--until", date]),
+        );
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(CODEX_CONCURRENCY, dates.length) }, worker));
+    return { days, cwds: await cwds };
+  } catch (error) {
+    console.error("[ccusage] Codex project attribution failed; Codex usage stays unattributed:", error);
+    return undefined;
+  }
 }
 
 function refresh(config: ServerConfig): Promise<Snapshot> {

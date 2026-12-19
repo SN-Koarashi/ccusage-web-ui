@@ -3,7 +3,7 @@
  * Keep this file free of Node-only imports.
  */
 
-/** Marks usage that ccusage cannot attribute to a project (non-Claude agents). */
+/** Marks usage that cannot be attributed to a project (agents other than Claude Code and Codex). */
 export const UNATTRIBUTED = "__unattributed__";
 
 /** One row of the fact table: one day × agent × project × model. */
@@ -24,11 +24,18 @@ export interface Fact {
   cost: number;
 }
 
+/**
+ * A project is a folder: usage of every agent that ran there is merged into it.
+ * Usage no folder can be found for goes to one unattributed project per agent.
+ */
 export interface ProjectInfo {
   id: string;
-  agent: string;
-  /** Raw key from ccusage, e.g. `-home-alice-repo-foo`, or {@link UNATTRIBUTED}. */
+  /** Agents with usage in this project, highest cost first. */
+  agents: string[];
+  /** Folder key, e.g. `-home-alice-repo-foo` (Claude Code's encoding), or {@link UNATTRIBUTED}. */
   raw: string;
+  /** Real folder path when an agent recorded one (Codex); Claude Code only gives `raw`. */
+  path: string | null;
   /** Display name. Empty for unattributed projects: the UI translates those. */
   name: string;
   unattributed: boolean;

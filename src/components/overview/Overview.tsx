@@ -97,7 +97,7 @@ export function Overview() {
 
             <ProjectTable
               rows={view.projects}
-              agentOf={names.agentOfProject}
+              agentsOf={names.agentsOfProject}
               labelOf={names.project}
               swatchOf={(key) => (view.slots.has(key) ? slotColor(view.slots, key) : null)}
               hrefOf={(id) => projectHref(id, filters)}

@@ -106,14 +106,14 @@ function SettingsForm({
     return list.includes(draft.timezone) ? list : [draft.timezone, ...list];
   }, [draft.timezone]);
 
-  // Claude projects with the name they get without any alias.
+  // Folder projects with the name they get without any alias.
   const projects = useMemo(() => {
-    const claude = data.projects.filter((p) => p.agent === "claude" && !p.unattributed);
+    const folders = data.projects.filter((p) => !p.unattributed);
     const auto = buildProjectNames(
-      claude.map((p) => p.raw),
+      folders.map((p) => p.raw),
       new Map(),
     );
-    return claude.map((p) => ({ raw: p.raw, auto: auto.get(p.raw) ?? p.raw }));
+    return folders.map((p) => ({ raw: p.raw, auto: auto.get(p.raw) ?? p.raw }));
   }, [data.projects]);
 
   const ttlValid = /^\d+$/.test(ttlText) && Number(ttlText) <= 86_400;

@@ -42,7 +42,7 @@ export function FilterBar({
       projects: data.projects.map((p) => ({
         value: p.id,
         label: labels.get(p.id) ?? p.id,
-        group: agentLabel(p.agent),
+        group: p.unattributed ? t("filters.unattributedGroup") : undefined,
       })),
       models: data.models.map((m) => ({ value: m, label: m })),
     };

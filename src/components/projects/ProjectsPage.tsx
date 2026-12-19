@@ -15,7 +15,6 @@ import { FilterBar } from "@/components/filters/FilterBar";
 import { ProjectTable } from "@/components/charts/ProjectTable";
 import { DAILY_TOP_N } from "@/components/charts/StackedDailyChart";
 import { SERIES, slotColor } from "@/lib/chart/palette";
-import { agentLabel } from "@/lib/usage/agents";
 import { assignSlots, groupBy, metricValue, topKeys } from "@/lib/usage/aggregate";
 import { eachDay } from "@/lib/usage/dates";
 import { projectHref } from "@/lib/usage/links";
@@ -81,7 +80,7 @@ export function ProjectsPage() {
                     <ProjectCard
                       row={row}
                       name={names.project(row.key)}
-                      agent={agentLabel(names.agentOfProject(row.key))}
+                      agent={names.agentsOfProject(row.key)}
                       swatch={model.slots.has(row.key) ? slotColor(model.slots, row.key) : null}
                       share={model.totalCost > 0 ? row.cost / model.totalCost : 0}
                       trend={model.trends.get(row.key) ?? []}
@@ -94,7 +93,7 @@ export function ProjectsPage() {
             ) : (
               <ProjectTable
                 rows={model.rows}
-                agentOf={names.agentOfProject}
+                agentsOf={names.agentsOfProject}
                 labelOf={names.project}
                 swatchOf={(key) => (model.slots.has(key) ? slotColor(model.slots, key) : null)}
                 hrefOf={(id) => projectHref(id, filters)}

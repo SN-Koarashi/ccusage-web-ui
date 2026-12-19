@@ -116,7 +116,7 @@ export function AgentsPage() {
           <Stack spacing={2}>
             <FilterBar data={data} filters={filters} range={derived.range} onChange={update} />
 
-            {data.agents.some((a) => a !== "claude") && (
+            {data.projects.some((p) => p.unattributed) && (
               <Alert severity="info" variant="outlined">
                 {t("agents.unattributedNote")}
               </Alert>

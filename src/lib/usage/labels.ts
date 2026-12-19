@@ -6,7 +6,7 @@ type T = (key: "common.unattributed" | "charts.other") => string;
 
 /** Display name of a project; unattributed buckets are named after their agent. */
 export function projectLabel(p: ProjectInfo, t: T): string {
-  return p.unattributed ? `${agentLabel(p.agent)} ${t("common.unattributed")}` : p.name;
+  return p.unattributed ? `${agentLabel(p.agents[0] ?? "")} ${t("common.unattributed")}` : p.name;
 }
 
 /**

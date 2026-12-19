@@ -49,6 +49,7 @@ export function ProjectDetail() {
   const metric = filters.metric;
   const project = data?.projects.find((p) => p.id === id);
   const back = withFilters("/projects", filters);
+  const multiAgent = (project?.agents.length ?? 0) > 1;
 
   const view = useMemo(() => {
     if (!derived) return null;
@@ -62,6 +63,7 @@ export function ProjectDetail() {
       stacked,
       slots: assignSlots(stable.models, stacked.series.map((s) => s.key), SERIES.length),
       models: topWithOther(groupBy(current, (f) => f.model, metric), 6, metric),
+      agents: topWithOther(groupBy(current, (f) => f.agent, metric), 6, metric),
       tokenParts: tokenParts.sort((a, b) => b.value - a.value),
     };
   }, [derived, metric]);
@@ -106,11 +108,13 @@ export function ProjectDetail() {
                   <Typography variant="h5" component="h2">
                     {names.project(project.id)}
                   </Typography>
-                  <Chip label={agentLabel(project.agent)} size="small" />
+                  {project.agents.map((a) => (
+                    <Chip key={a} label={agentLabel(a)} size="small" />
+                  ))}
                 </Stack>
                 {!project.unattributed && (
                   <Typography variant="body2" color="text.secondary" sx={{ fontFamily: "monospace", mt: 0.5 }}>
-                    {t("detail.path")}: {project.raw}
+                    {t("detail.path")}: {project.path ?? project.raw}
                   </Typography>
                 )}
               </Box>
@@ -136,7 +140,19 @@ export function ProjectDetail() {
               />
 
               <Grid container spacing={2}>
-                <Grid size={{ xs: 12, md: 6 }}>
+                {multiAgent && (
+                  <Grid size={{ xs: 12, md: 4 }}>
+                    <ChartCard
+                      title={t("detail.agents.title")}
+                      subtitle={t("detail.agents.subtitle")}
+                      dimmed={dimmed}
+                      empty={view.agents.length === 0}
+                      chart={<RankedBars parts={view.agents} metric={metric} labelOf={names.agent} />}
+                      table={() => <PartsTable parts={view.agents} metric={metric} labelOf={names.agent} />}
+                    />
+                  </Grid>
+                )}
+                <Grid size={{ xs: 12, md: multiAgent ? 4 : 6 }}>
                   <ChartCard
                     title={t("detail.tokenTypes.title")}
                     subtitle={t("detail.tokenTypes.subtitle")}
@@ -146,7 +162,7 @@ export function ProjectDetail() {
                     table={() => <PartsTable parts={view.tokenParts} metric="tokens" labelOf={tokenLabel} />}
                   />
                 </Grid>
-                <Grid size={{ xs: 12, md: 6 }}>
+                <Grid size={{ xs: 12, md: multiAgent ? 4 : 6 }}>
                   <ChartCard
                     title={t("detail.models.title")}
                     subtitle={t("detail.models.subtitle")}
@@ -163,7 +179,7 @@ export function ProjectDetail() {
                 subtitle={t("detail.sessions.subtitle")}
                 dimmed={dimmed}
                 chart={
-                  project.agent !== "claude" ? (
+                  !project.agents.includes("claude") ? (
                     <Typography color="text.secondary" sx={{ py: 4, textAlign: "center" }}>
                       {t("detail.sessions.unavailable")}
                     </Typography>

@@ -62,7 +62,7 @@ export function useDashboard(scope: DashboardScope = {}) {
     [data, t],
   );
   const projectAgents = useMemo(
-    () => new Map(data?.projects.map((p) => [p.id, p.agent]) ?? []),
+    () => new Map(data?.projects.map((p) => [p.id, p.agents.map(agentLabel).join(" · ")]) ?? []),
     [data],
   );
   const other = t("charts.other");
@@ -73,7 +73,8 @@ export function useDashboard(scope: DashboardScope = {}) {
       project: (id: string) => projectNames.get(id) ?? id,
       agent: (key: string) => (key === OTHER_KEY ? other : agentLabel(key)),
       model: (key: string) => (key === OTHER_KEY ? other : key),
-      agentOfProject: (id: string) => projectAgents.get(id) ?? "",
+      /** Display names of the agents used in a project, highest cost first. */
+      agentsOfProject: (id: string) => projectAgents.get(id) ?? "",
     }),
     [projectNames, projectAgents, other],
   );

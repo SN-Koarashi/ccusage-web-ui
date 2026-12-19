@@ -50,7 +50,8 @@
     "reset": "Reset",
     "metric": "Metric",
     "metricCost": "Cost",
-    "metricTokens": "Tokens"
+    "metricTokens": "Tokens",
+    "unattributedGroup": "Unattributed"
   },
   "kpi": {
     "totalCost": "Total cost",
@@ -154,10 +155,14 @@
       "title": "Models",
       "subtitle": "Usage per model"
     },
+    "agents": {
+      "title": "Agents",
+      "subtitle": "Agents used in this project"
+    },
     "sessions": {
       "title": "Sessions",
-      "subtitle": "Sessions overlapping the range; figures are whole-session totals",
-      "unavailable": "ccusage has no session data for this agent.",
+      "subtitle": "Claude Code sessions overlapping the range; figures are whole-session totals",
+      "unavailable": "ccusage provides session data for Claude Code only.",
       "empty": "No sessions in this period"
     }
   },
@@ -183,7 +188,7 @@
       "title": "Agent × model",
       "subtitle": "Models each agent used; share is of that agent's cost"
     },
-    "unattributedNote": "ccusage cannot split agents other than Claude Code by project; project views list them as “(unattributed)”."
+    "unattributedNote": "Claude Code and Codex usage is split by project folder; other agents cannot be split yet and show as “(unattributed)” in project views."
   },
   "sessions": {
     "count": "Sessions",
@@ -281,11 +286,11 @@
     },
     "aliases": {
       "title": "Project names",
-      "subtitle": "Give Claude Code projects names you recognize; leave blank to use the generated name",
+      "subtitle": "Give project folders names you recognize; leave blank to use the generated name",
       "folder": "Folder",
       "auto": "Generated name",
       "alias": "Custom name",
-      "empty": "No Claude Code projects yet."
+      "empty": "No projects to name yet."
     },
     "language": {
       "title": "Language"

@@ -2,6 +2,8 @@
 
 [ccusage](https://github.com/ccusage/ccusage) 的網頁儀表板：以「天 + 專案」檢視本機各 coding agent（Claude Code、Codex 等）的 token 用量與費用。使用 Next.js、Material UI（深色、Material 3 風格），支援繁體中文與英文。
 
+專案以資料夾為單位：Claude Code 與 Codex 的用量會依專案資料夾拆分，同一個資料夾裡兩者的用量合併在同一個專案。其他 agent 目前無法拆分，歸在「(未歸屬)」。
+
 設計與里程碑見 [PLAN.md](PLAN.md)。
 
 ## 本機執行
@@ -26,7 +28,7 @@ npm run dev        # http://localhost:3000
 
 ## API
 
-- `GET /api/usage?since=YYYY-MM-DD&until=YYYY-MM-DD&refresh=1`：事實表（每列為 天 × agent × 專案 × 模型）。`refresh=1` 會略過伺服器快取，重新執行 ccusage。
+- `GET /api/usage?since=YYYY-MM-DD&until=YYYY-MM-DD&refresh=1`：事實表（每列為 天 × agent × 專案 × 模型）與專案清單（每個專案列出用過的 agent，Codex 專案附真實路徑）。`refresh=1` 會略過伺服器快取，重新執行 ccusage。
 - `GET /api/sessions?since=YYYY-MM-DD&until=YYYY-MM-DD`：Claude Code 的 session（與期間重疊者），和 `/api/usage` 共用同一份快照。
 - `GET /api/sessions/<id>`：單一 session 的每次請求（token 數，無單次費用）。
 - `GET /api/blocks`：Claude 5 小時計費區塊，含進行中區塊的消耗速率與預估。

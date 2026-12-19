@@ -1,12 +1,21 @@
 /**
  * Claude Code stores each project under a folder named after its path with
- * every `/` (and `.`) replaced by `-`, e.g. `/home/alice/repo/my-app` →
+ * every non-alphanumeric character replaced by `-`, e.g. `/home/alice/repo/my-app` →
  * `-home-alice-repo-my-app`. Dashes in real folder names make this lossy, so
  * the path cannot be decoded. Instead, strip the dash-separated prefix that all
  * projects share and show what is left; aliases override the result.
  */
 
 const HOME_PREFIX = /^-(?:home|Users)-[^-]+-/;
+
+/**
+ * Claude Code's folder key for a path: every character other than an ASCII
+ * letter or digit becomes `-` (`/home/a/my_app` → `-home-a-my-app`). Other
+ * agents' paths are keyed the same way, so one folder is one project.
+ */
+export function folderKey(cwd: string): string {
+  return cwd.replace(/[^a-zA-Z0-9]/g, "-");
+}
 
 function tokens(raw: string): string[] {
   return raw.split("-");
