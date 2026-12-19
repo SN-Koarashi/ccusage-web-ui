@@ -1,63 +1,206 @@
-# ccusage 網頁儀表板
+# ccusage Web Dashboard
 
-[ccusage](https://github.com/ccusage/ccusage) 的網頁儀表板：以「天 + 專案」檢視本機各 coding agent（Claude Code、Codex 等）的 token 用量與費用。使用 Next.js、Material UI（深色、Material 3 風格），支援繁體中文與英文。
+A local web dashboard that charts daily, per-project token usage and cost of Claude Code, Codex and other AI coding agents, powered by ccusage.
 
-專案以資料夾為單位：Claude Code 與 Codex 的用量會依專案資料夾拆分，同一個資料夾裡兩者的用量合併在同一個專案。其他 agent 目前無法拆分，歸在「(未歸屬)」。
+This project turns the command-line reports of [ccusage](https://github.com/ccusage/ccusage) into a web page you can click through and filter. It runs on your own computer and reads the usage logs each agent keeps locally. There is no account to sign in to, and your usage data is never uploaded anywhere. The interface uses a Material Design 3 dark theme and is available in English and Traditional Chinese.
 
-設計與里程碑見 [PLAN.md](PLAN.md)。
+## Features
 
-## 本機執行
+- **Overview**: total cost, total tokens, active days, cost per active day and cache hit rate, each compared with the previous period of the same length. Below that are daily usage stacked by project, a usage calendar, each agent's and each model's share, and a project ranking.
+- **Projects**: every project as a card or a table row, with its recent trend. A project's page shows its daily usage by model, token mix, usage per model and per agent, and its sessions.
+- **Day × Project**: a heatmap with one row per project and one column per day, plus a table with one row per day and project.
+- **Agents**: each agent's share of cost, cost per million tokens, top model and daily usage, plus an agent × model table.
+- **Sessions**: Claude Code sessions. Select a row to open a side panel with cost per model and a chart of the context size of every request.
+- **Billing blocks**: Claude's 5-hour billing blocks. The active block shows its burn rate, its projected total and how it compares with your largest block so far. A timeline and a table list every block.
+- **Settings**: change the timezone, cost mode, pricing source, cache duration and project display names in the browser. Changes apply at once, with no restart.
+
+Every page shares one filter row: date range, agents, projects, models, and a Cost / Tokens switch. Filters live in the URL, so you can bookmark or share a view. Every chart can switch to a table, and tables can be sorted, searched and exported as CSV.
+
+## Supported agents
+
+The dashboard shows every agent ccusage supports, about 20 in all, including Claude Code, Codex, Gemini CLI, OpenCode, Amp and GitHub Copilot CLI.
+
+How finely usage can be broken down depends on the agent:
+
+| Agent | Split by project | How |
+|---|---|---|
+| Claude Code | ✅ | From ccusage's report grouped by project folder |
+| Codex | ✅ | From the working directory (`cwd`) recorded in each Codex session file |
+| Other agents | — | Only daily totals per model are available; project views list them as "(unattributed)" |
+
+**A project is a folder.** Claude Code and Codex usage in the same folder is merged into one project, and the agent becomes one dimension of that project.
+
+## Getting started
+
+### Option 1: Docker (recommended)
+
+Requires Docker and Docker Compose.
 
 ```bash
-npm install
-npm run dev        # http://localhost:3000
+git clone https://github.com/SN-Koarashi/ccusage-web-ui.git
+cd ccusage-web-ui
+cp .env.example .env    # set HOST_UID / HOST_GID to the output of `id -u` / `id -g`
+docker compose up -d --build
 ```
 
-預設值來自環境變數（見 [.env.example](.env.example)）。在設定頁儲存的值會寫進 `DATA_DIR/settings.json`（預設 `./.data/settings.json`），並覆蓋對應的環境變數。
+Then open <http://localhost:3000>.
 
-## 指令
+How the container is set up:
 
-| 指令 | 說明 |
-|---|---|
-| `npm run dev` | 開發伺服器 |
-| `npm run build` / `npm start` | 正式版建置與啟動（`output: standalone`） |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | 產生路由型別後執行 `tsc --noEmit` |
-| `npm test` | 單元測試（vitest） |
-| `npm run gen:tokens` | 依種子色重新產生 M3 色彩 token（需要 bun）：`npm run gen:tokens -- '#6750A4'` |
+- **Local access only**: the port is published on `127.0.0.1`, so other computers on your network cannot reach it.
+- **Reading your usage data**: your home folder is mounted **read-only** at the same path as on the host, so ccusage finds every agent's data in its default location.
+  - Agent folders are not mounted one by one: Docker would create any missing folder on the host as an empty, root-owned folder, which can break that agent if you install it later.
+- **Runs as you**: the container runs as `HOST_UID:HOST_GID`, so it can read files only you can read.
+- **Hardening**: the container's file system is read-only, all Linux capabilities are dropped, and `no-new-privileges` is set.
+- **Writable storage**: only the `ccusage-web-data` volume, which holds the settings saved from the Settings page and ccusage's pricing cache.
+
+Common commands:
+
+```bash
+docker compose logs -f           # follow the logs
+docker compose ps                # check the health status
+docker compose up -d --build     # rebuild after updating the code
+docker compose down              # stop (settings are kept)
+docker compose down -v           # stop and delete the settings
+```
+
+### Option 2: Node.js
+
+Requires Node.js 22 or later.
+
+```bash
+git clone https://github.com/SN-Koarashi/ccusage-web-ui.git
+cd ccusage-web-ui
+npm install
+npm run build
+npm start          # http://127.0.0.1:3000
+```
+
+- **Local only by default**: `npm start` listens on `127.0.0.1` only. Next.js itself would listen on every network interface.
+- **Harmless warning**: on start, Next.js prints `"next start" does not work with "output: standalone"`. You can ignore it; the app works normally. That setting keeps the Docker image small.
+- **Development**: use `npm run dev` instead.
+
+ccusage is a dependency of this project, so there is nothing else to install. npm installs the ccusage binary for your operating system and CPU (Linux, macOS or Windows; x64 or arm64).
+
+## Configuration
+
+Settings come from two places. The second one wins:
+
+1. **Environment variables** are the defaults. Put them in `.env.local` when running with Node.js, or in `.env` when using Docker.
+2. **The Settings page** saves values to `DATA_DIR/settings.json`. They override the matching environment variables and apply without a restart. The page marks every field that differs from its default and can reset it in one click.
+
+| Variable | Default | Description |
+|---|---|---|
+| `CCUSAGE_TIMEZONE` | `TZ`, then the system timezone | IANA timezone used to group usage into days, e.g. `Asia/Taipei` |
+| `CCUSAGE_MODE` | `auto` | How Claude costs are computed. `auto`: use the recorded cost when there is one, otherwise compute it from prices; `calculate`: always compute from prices; `display`: only use recorded costs |
+| `CCUSAGE_OFFLINE` | `false` | When `true`, use the price table bundled with ccusage instead of fetching current prices online |
+| `CACHE_TTL_SECONDS` | `60` | How long data is cached. After that, the cached data is still returned while ccusage runs again in the background |
+| `CCUSAGE_TIMEOUT_SECONDS` | `120` | Time limit for one ccusage run |
+| `PROJECT_ALIASES` | (empty) | Project display names as `folderKey=Name`, comma separated, e.g. `-home-me-repo-foo=Foo` |
+| `CCUSAGE_BIN` | (empty) | Path to a ccusage executable; empty uses the one in `node_modules` |
+| `DATA_DIR` | `./.data` | Where the Settings page saves its file |
+
+Used by Docker Compose only:
+
+| Variable | Default | Description |
+|---|---|---|
+| `HOST_UID` / `HOST_GID` | `1000` | User and group the container runs as; set them to the output of `id -u` / `id -g`. The name is not `UID` because bash makes that variable read-only |
+| `CCUSAGE_WEB_PORT` | `3000` | Port on the host (bound to `127.0.0.1` only) |
+| `TZ` | `Asia/Taipei` | Container timezone, also the default for `CCUSAGE_TIMEZONE` |
+
+Project names are generated automatically by removing the path prefix that all projects share. To change a name, give the project an alias on the Settings page.
+
+## How it works
+
+```
+Each agent's local logs (~/.claude, ~/.codex, …)
+        │  ccusage (run as a child process, JSON output)
+        ▼
+Next.js server: normalizes the reports into a table of day × agent × project × model, and caches it
+        │  /api/usage and other APIs
+        ▼
+Browser: aggregates by the current filters and draws charts and tables
+```
+
+- Each time the server loads data, it runs several ccusage reports together: Claude's daily report by project, the daily report of all agents, and Claude's sessions and billing blocks. The results are combined into one snapshot cached in memory.
+- How Codex usage is assigned to projects: for each day with Codex usage, the server asks ccusage for each session's usage on that day, then maps each session to a project through the working directory in its session file.
+  - Every day and model is checked against ccusage's daily total, and anything that does not match goes to "(unattributed)".
+  - The dashboard's totals therefore always equal ccusage's.
+- Filtering and aggregation happen in the browser, so changing filters does not reload data.
+- ccusage's telemetry is always turned off when the dashboard runs it (`CCUSAGE_TELEMETRY_DISABLED=1`).
 
 ## API
 
-- `GET /api/usage?since=YYYY-MM-DD&until=YYYY-MM-DD&refresh=1`：事實表（每列為 天 × agent × 專案 × 模型）與專案清單（每個專案列出用過的 agent，Codex 專案附真實路徑）。`refresh=1` 會略過伺服器快取，重新執行 ccusage。
-- `GET /api/sessions?since=YYYY-MM-DD&until=YYYY-MM-DD`：Claude Code 的 session（與期間重疊者），和 `/api/usage` 共用同一份快照。
-- `GET /api/sessions/<id>`：單一 session 的每次請求（token 數，無單次費用）。
-- `GET /api/blocks`：Claude 5 小時計費區塊，含進行中區塊的消耗速率與預估。
-- `GET /api/settings`、`PUT /api/settings`：讀取／儲存設定。PUT 傳 JSON patch，欄位設為 `null` 代表還原預設。
-- `GET /api/health`：確認 ccusage 執行檔能正常執行。
+All endpoints are meant for local use and return JSON.
 
-## Docker 部署
+| Endpoint | Description |
+|---|---|
+| `GET /api/usage?since=YYYY-MM-DD&until=YYYY-MM-DD&refresh=1` | The usage table (one row per day × agent × project × model) and the project list. `refresh=1` skips the cache and runs ccusage again |
+| `GET /api/sessions?since=…&until=…` | Claude Code sessions that overlap the range |
+| `GET /api/sessions/<id>` | Token counts of every request in one session |
+| `GET /api/blocks` | Claude's 5-hour billing blocks, with the active block's burn rate and projection |
+| `GET /api/settings` | The settings in effect, their defaults and where they are saved |
+| `PUT /api/settings` | Save settings. Send a JSON patch; set a field to `null` to reset it to its default |
+| `GET /api/health` | Checks that ccusage runs and returns its version |
 
-```bash
-cp .env.example .env    # 視需要修改；至少確認 HOST_UID / HOST_GID 等於 `id -u` / `id -g`
-docker compose up -d --build
-# 開啟 http://localhost:3000
+## Security and privacy
+
+- **No login**: use the dashboard on your own computer only, and do not expose it to a network. Both the Docker setup and `npm start` listen on `127.0.0.1` only.
+- **Your data stays local**: usage data is read and shown only on your computer. The only outgoing connection is ccusage fetching model prices; set `CCUSAGE_OFFLINE=true` to make none at all.
+- **Other websites cannot change your settings**: the settings API accepts only JSON requests sent from the dashboard itself, so another site cannot change them through your browser.
+- **Only the needed field is read**: from Codex session files, the dashboard reads the working directory (`cwd`) and nothing else, not your conversations.
+
+## Known limitations
+
+- Only Claude Code and Codex usage can be split by project; other agents' usage is listed as "(unattributed)".
+- Sessions are available for Claude Code only.
+- Session details have no per-request cost, because ccusage does not provide one; they show tokens and context size only.
+- Billing blocks are estimated by ccusage from local logs: each block starts on the hour and lasts 5 hours. Claude's own display is the authority on when your limit actually resets.
+- Claude Code stores project folder names encoded (every symbol in the path becomes `-`), so the original path cannot be recovered. Codex projects show their real path.
+
+## Development
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Development server |
+| `npm run build` / `npm start` | Production build and server (`output: standalone`; `npm start` listens on `127.0.0.1`) |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | Generates route types, then runs `tsc --noEmit` |
+| `npm test` | Unit tests (Vitest) |
+| `npm run gen:tokens` | Regenerates the Material 3 color tokens from a seed color (requires Bun), e.g. `npm run gen:tokens -- '#6750A4'` |
+
+### Tech stack
+
+- **Framework**: [Next.js](https://nextjs.org/) 16 (App Router) with TypeScript and React 19
+- **UI**: [Material UI](https://mui.com/) 9, themed as Material Design 3 dark; tables use MUI X Data Grid
+- **Charts**: [Apache ECharts](https://echarts.apache.org/) 6
+- **Data fetching**: [TanStack Query](https://tanstack.com/query) 5
+- **Translations**: [next-intl](https://next-intl.dev/), English and Traditional Chinese
+- **Data source**: [ccusage](https://github.com/ccusage/ccusage), pinned to 20.1.3. Check that its JSON output has not changed before upgrading.
+
+### Project structure
+
+```
+messages/                 UI text (en.json, zh-TW.json)
+scripts/                  Script that generates the Material 3 color tokens
+src/
+  app/[locale]/           Pages (Overview, Projects, Day × Project, Agents, Sessions, Billing blocks, Settings)
+  app/api/                API route handlers
+  components/             Page and chart components
+  i18n/                   next-intl routing and configuration
+  lib/                    Shared by server and browser: types, filters, aggregation, formatting, chart colors
+  server/ccusage/         Running ccusage, normalizing its reports, Codex project mapping, caching
+  server/                 Reading and saving settings
+  theme/                  MUI theme and Material 3 color tokens
+  proxy.ts                Locale routing (middleware in Next.js 16)
+Dockerfile
+docker-compose.yml
 ```
 
-- **只開放本機**：容器只發布在 `127.0.0.1:${CCUSAGE_WEB_PORT}`（預設 3000）。儀表板沒有登入機制，請勿改成對外開放。
-- **讀取用量資料**：主機的家目錄以**唯讀**、相同路徑掛進容器，並設定 `HOME`。ccusage 用預設路徑就能找到所有 agent 的資料（`~/.claude`、`~/.codex`、`~/.gemini`、`~/.local/share/opencode` 等約 20 種）。
-  - 不逐一掛載個別資料夾的原因：主機上不存在的資料夾，Docker 會自動建成 root 擁有的空資料夾。
-  - 容器以 `HOST_UID:HOST_GID` 執行，才讀得到只有你能讀的檔案。
-- **加固**：容器檔案系統唯讀、移除所有 capabilities、`no-new-privileges`。
-- **可寫入的位置**：只有資料卷 `ccusage-web-data`（`/data/app`），存放設定頁儲存的 `settings.json` 和 ccusage 的價格快取。
-- **價格**：預設線上抓取，容器需要能連外網；無法連外時設 `CCUSAGE_OFFLINE=true`。
-- **時區**：`TZ` 預設 `Asia/Taipei`，決定「一天」從幾點開始算。
-- **健康檢查**：`/api/health`，用 `docker compose ps` 查看狀態。
+## Acknowledgements
 
-常用指令：
+All usage data comes from [ccusage](https://github.com/ccusage/ccusage); this project is a web interface for it.
 
-```bash
-docker compose logs -f           # 看日誌
-docker compose up -d --build     # 更新程式後重建
-docker compose down              # 停止（保留設定）
-docker compose down -v           # 停止並刪除設定資料卷
-```
+## License
+
+[MIT](LICENSE)
