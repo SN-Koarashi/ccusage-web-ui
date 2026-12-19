@@ -43,6 +43,13 @@ export function EChart({ option, height, label }: EChartProps) {
     observer.observe(el);
     return () => {
       observer.disconnect();
+      // ECharts 6.1 heatmaps always draw on an incremental layer, whose paint
+      // may continue in a later animation frame; if that frame runs after
+      // dispose() it crashes on the nulled painter ("reading 'layerStack'").
+      // An empty synchronous repaint gives the painter a new redraw id, so the
+      // pending frame sees a stale id and bails out.
+      instance.clear();
+      instance.getZr().refreshImmediately();
       instance.dispose();
       chart.current = null;
     };
