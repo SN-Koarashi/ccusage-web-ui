@@ -33,4 +33,29 @@ npm run dev        # http://localhost:3000
 - `GET /api/settings`、`PUT /api/settings`：讀取／儲存設定。PUT 傳 JSON patch，欄位設為 `null` 代表還原預設。
 - `GET /api/health`：確認 ccusage 執行檔能正常執行。
 
-Docker 部署會在 M5 加入。
+## Docker 部署
+
+```bash
+cp .env.example .env    # 視需要修改；至少確認 HOST_UID / HOST_GID 等於 `id -u` / `id -g`
+docker compose up -d --build
+# 開啟 http://localhost:3000
+```
+
+- **只開放本機**：容器只發布在 `127.0.0.1:${CCUSAGE_WEB_PORT}`（預設 3000）。儀表板沒有登入機制，請勿改成對外開放。
+- **讀取用量資料**：主機的家目錄以**唯讀**、相同路徑掛進容器，並設定 `HOME`。ccusage 用預設路徑就能找到所有 agent 的資料（`~/.claude`、`~/.codex`、`~/.gemini`、`~/.local/share/opencode` 等約 20 種）。
+  - 不逐一掛載個別資料夾的原因：主機上不存在的資料夾，Docker 會自動建成 root 擁有的空資料夾。
+  - 容器以 `HOST_UID:HOST_GID` 執行，才讀得到只有你能讀的檔案。
+- **加固**：容器檔案系統唯讀、移除所有 capabilities、`no-new-privileges`。
+- **可寫入的位置**：只有資料卷 `ccusage-web-data`（`/data/app`），存放設定頁儲存的 `settings.json` 和 ccusage 的價格快取。
+- **價格**：預設線上抓取，容器需要能連外網；無法連外時設 `CCUSAGE_OFFLINE=true`。
+- **時區**：`TZ` 預設 `Asia/Taipei`，決定「一天」從幾點開始算。
+- **健康檢查**：`/api/health`，用 `docker compose ps` 查看狀態。
+
+常用指令：
+
+```bash
+docker compose logs -f           # 看日誌
+docker compose up -d --build     # 更新程式後重建
+docker compose down              # 停止（保留設定）
+docker compose down -v           # 停止並刪除設定資料卷
+```

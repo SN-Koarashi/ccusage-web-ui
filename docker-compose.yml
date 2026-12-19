@@ -1,0 +1,42 @@
+# ccusage web dashboard. Run:  docker compose up -d --build
+# Variables below can be set in a .env file next to this one (see .env.example).
+
+services:
+  ccusage-web:
+    build: .
+    image: ccusage-web-gui:local
+    init: true
+    restart: unless-stopped
+    # Run as you, so files only you can read (e.g. ~/.claude) are readable.
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    ports:
+      # Localhost only: the dashboard has no login.
+      - "127.0.0.1:${CCUSAGE_WEB_PORT:-3000}:3000"
+    environment:
+      # Same home path as the host, so ccusage finds every agent's data at its
+      # default location and absolute symlinks inside it still resolve.
+      HOME: ${HOME}
+      TZ: ${TZ:-Asia/Taipei}
+      # Defaults only: the settings page can override these at runtime.
+      CCUSAGE_TIMEZONE: ${CCUSAGE_TIMEZONE:-}
+      CCUSAGE_OFFLINE: ${CCUSAGE_OFFLINE:-false}
+      CCUSAGE_MODE: ${CCUSAGE_MODE:-auto}
+      CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:-60}
+      CCUSAGE_TIMEOUT_SECONDS: ${CCUSAGE_TIMEOUT_SECONDS:-120}
+      PROJECT_ALIASES: ${PROJECT_ALIASES:-}
+    volumes:
+      # Read-only: ccusage reads ~20 agents' folders (~/.claude, ~/.codex,
+      # ~/.gemini, ~/.local/share/opencode, ...). Mounting them one by one makes
+      # Docker create root-owned empty folders on the host for missing ones.
+      - ${HOME}:${HOME}:ro
+      # Settings saved from the settings page, and ccusage's pricing cache.
+      - ccusage-web-data:/data/app
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  ccusage-web-data:
