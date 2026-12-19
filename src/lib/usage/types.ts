@@ -72,6 +72,8 @@ export interface SessionInfo {
   firstDate: string;
   lastDate: string;
   models: string[];
+  /** Per model, largest cost first. */
+  modelBreakdown: { model: string; cost: number; tokens: number }[];
   input: number;
   output: number;
   cacheCreate: number;
@@ -80,7 +82,82 @@ export interface SessionInfo {
   cost: number;
 }
 
+/** One API request inside a session. ccusage reports no per-request cost. */
+export interface SessionRequest {
+  timestamp: string;
+  model: string;
+  input: number;
+  output: number;
+  cacheCreate: number;
+  cacheRead: number;
+}
+
+export interface SessionDetailPayload {
+  id: string;
+  requests: SessionRequest[];
+}
+
+/** A Claude 5-hour billing block (ccusage `claude blocks`); gaps are dropped. */
+export interface BlockInfo {
+  id: string;
+  /** ISO 8601. `end` is the scheduled end; `actualEnd` the last activity. */
+  start: string;
+  end: string;
+  actualEnd: string | null;
+  /** Start as YYYY-MM-DD in the configured timezone, for range filtering. */
+  startDate: string;
+  isActive: boolean;
+  entries: number;
+  input: number;
+  output: number;
+  cacheCreate: number;
+  cacheRead: number;
+  tokens: number;
+  cost: number;
+  models: string[];
+  /** Only for the active block. */
+  burnRate: { costPerHour: number; tokensPerMinute: number } | null;
+  projection: { remainingMinutes: number; totalCost: number; totalTokens: number } | null;
+}
+
+export interface BlocksPayload {
+  fetchedAt: string;
+  blocks: BlockInfo[];
+}
+
 export interface SessionsPayload {
   fetchedAt: string;
   sessions: SessionInfo[];
 }
+
+/* ---------- Settings ---------- */
+
+/** Settings the user can change in the UI. Every field is optional: unset means "use the default". */
+export interface UserSettings {
+  timezone?: string;
+  mode?: CostMode;
+  offline?: boolean;
+  cacheTtlSeconds?: number;
+  /** Raw Claude project folder → display name. */
+  projectAliases?: Record<string, string>;
+}
+
+export interface EffectiveSettings {
+  timezone: string;
+  mode: CostMode;
+  offline: boolean;
+  cacheTtlSeconds: number;
+  projectAliases: Record<string, string>;
+}
+
+export interface SettingsPayload {
+  /** What is in force: defaults with the saved overrides applied. */
+  effective: EffectiveSettings;
+  /** From environment variables (or built-in defaults). */
+  defaults: EffectiveSettings;
+  /** Saved from the settings page. */
+  overrides: UserSettings;
+  storage: { path: string; writable: boolean };
+}
+
+export type SettingsErrors = Partial<Record<keyof UserSettings, string>>;

@@ -48,3 +48,13 @@ export function slotColor(slots: Map<string, number>, key: string): string {
   return slot == null ? OTHER : SERIES[slot];
 }
 
+
+/**
+ * Status colors (reference palette): reserved for state, never a series.
+ * Always shown with an icon and a label, never by color alone.
+ */
+export const STATUS = {
+  good: "#0aac23",
+  warning: "#fbb315",
+  critical: "#dc3c3d",
+} as const;

@@ -1,7 +1,7 @@
 "use client";
 
 import * as echarts from "echarts/core";
-import { BarChart, HeatmapChart } from "echarts/charts";
+import { BarChart, HeatmapChart, LineChart } from "echarts/charts";
 import {
   AriaComponent,
   CalendarComponent,
@@ -17,6 +17,7 @@ import { CanvasRenderer } from "echarts/renderers";
 echarts.use([
   BarChart,
   HeatmapChart,
+  LineChart,
   AriaComponent,
   CalendarComponent,
   DataZoomComponent,

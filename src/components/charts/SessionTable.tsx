@@ -17,8 +17,11 @@ export function SessionTable({
   sessions,
   label,
   projectColumn,
+  onOpen,
 }: {
   sessions: SessionInfo[];
+  /** Row click / Enter opens the session. */
+  onOpen?: (id: string) => void;
   label: string;
   /** Adds a project column (for lists spanning projects). */
   projectColumn?: { header: string; nameOf: (projectId: string) => string };
@@ -79,6 +82,14 @@ export function SessionTable({
       autoHeight
       showToolbar
       disableRowSelectionOnClick
+      onRowClick={onOpen ? ({ row }) => onOpen(row.id) : undefined}
+      onCellKeyDown={
+        onOpen
+          ? (params, event) => {
+              if (event.key === "Enter") onOpen(params.row.id);
+            }
+          : undefined
+      }
       initialState={{
         sorting: { sortModel: [{ field: "lastActivity", sort: "desc" }] },
         pagination: { paginationModel: { pageSize: 10 } },
@@ -86,7 +97,11 @@ export function SessionTable({
       pageSizeOptions={[10, 25, 50]}
       localeText={gridLocaleText(locale)}
       aria-label={label}
-      sx={{ border: 0, "& .MuiDataGrid-cell": { fontVariantNumeric: "tabular-nums" } }}
+      sx={{
+        border: 0,
+        "& .MuiDataGrid-cell": { fontVariantNumeric: "tabular-nums" },
+        ...(onOpen && { "& .MuiDataGrid-row": { cursor: "pointer" } }),
+      }}
     />
   );
 }

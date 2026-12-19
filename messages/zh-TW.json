@@ -29,10 +29,6 @@
     "zh-TW": "繁體中文",
     "en": "English"
   },
-  "comingSoon": {
-    "title": "{page}",
-    "body": "這個頁面預計在 {milestone} 完成。"
-  },
   "filters": {
     "range": {
       "7d": "近 7 天",
@@ -122,7 +118,13 @@
     "lastActivity": "最後活動",
     "span": "時間跨度",
     "models": "模型",
-    "session": "Session"
+    "session": "Session",
+    "requests": "請求數",
+    "activeDuration": "使用時間",
+    "costPerHour": "每小時費用",
+    "ended": "結束",
+    "context": "Context 大小",
+    "time": "時間"
   },
   "projects": {
     "count": "{count} 個專案有用量",
@@ -182,5 +184,130 @@
       "subtitle": "各 agent 使用的模型；佔比為該 agent 內的費用比例"
     },
     "unattributedNote": "Claude Code 以外的 agent，ccusage 無法依專案拆分，在專案相關頁面會顯示為「(未歸屬)」。"
+  },
+  "sessions": {
+    "count": "Session 數",
+    "total": "總費用",
+    "avgCost": "每個 session 平均費用",
+    "medianSpan": "時間跨度中位數",
+    "list": {
+      "title": "Session 列表",
+      "subtitle": "與期間重疊的 Claude Code session；點選一列查看明細"
+    },
+    "onlyClaude": "只有 Claude Code 提供 session 資料。",
+    "detail": {
+      "title": "Session 明細",
+      "close": "關閉",
+      "copy": "複製 ID",
+      "copied": "已複製",
+      "project": "專案",
+      "started": "開始",
+      "lastActivity": "最後活動",
+      "span": "時間跨度",
+      "requests": "請求數",
+      "models": {
+        "title": "模型",
+        "subtitle": "各模型的費用"
+      },
+      "context": {
+        "title": "每次請求的 context 大小",
+        "subtitle": "輸入 + 快取寫入 + 快取讀取；突然下降通常是 /compact 或 /clear"
+      },
+      "notFound": "這個 session 不在目前的資料裡。",
+      "loadFailed": "無法載入 session 明細"
+    }
+  },
+  "blocks": {
+    "active": {
+      "title": "進行中的區塊",
+      "window": "{start} – {end}",
+      "elapsed": "已過 {elapsed}，還剩 {remaining}",
+      "costSoFar": "目前費用",
+      "burnRate": "消耗速率",
+      "perHour": "{value}/小時",
+      "tokensPerMinute": "{value} token/分鐘",
+      "projected": "預估區塊總費用",
+      "projectedTokens": "預估區塊總 token",
+      "vsLargest": "預估 token 相對於歷來最大區塊",
+      "largest": "歷來最大區塊：{value}",
+      "statusOk": "在歷來範圍內",
+      "statusHigh": "接近歷來最大",
+      "statusOver": "將超過歷來最大",
+      "none": "目前沒有進行中的區塊。",
+      "lastEnded": "上一個區塊在 {time} 結束。"
+    },
+    "count": "區塊數",
+    "avgCost": "每個區塊平均費用",
+    "maxCost": "單一區塊最高費用",
+    "avgActive": "平均使用時間",
+    "timeline": {
+      "title": "區塊時間軸",
+      "subtitle": "每根長條是一個 5 小時計費區塊，從區塊開始時間畫起",
+      "projection": "預估（進行中）"
+    },
+    "table": {
+      "title": "區塊列表",
+      "subtitle": "可排序、搜尋與匯出 CSV"
+    },
+    "activeChip": "進行中"
+  },
+  "settings": {
+    "data": {
+      "title": "資料與計算",
+      "subtitle": "變更後會重新執行 ccusage"
+    },
+    "timezone": {
+      "label": "時區",
+      "help": "用來把用量分到各天"
+    },
+    "mode": {
+      "label": "費用計算方式",
+      "auto": "自動",
+      "autoHelp": "有記錄的費用就用記錄，沒有就依價格計算（建議）",
+      "calculate": "一律計算",
+      "calculateHelp": "一律依 token 數與價格計算",
+      "display": "只用記錄",
+      "displayHelp": "只用 Claude Code 記錄的費用，沒有就算 0",
+      "note": "只影響 Claude Code；其他 agent 一律依價格計算。"
+    },
+    "offline": {
+      "label": "使用離線價格",
+      "help": "不連網抓價格，改用 ccusage 內建的價格表"
+    },
+    "ttl": {
+      "label": "快取時間",
+      "help": "幾秒內重複開頁面不重新執行 ccusage",
+      "unit": "秒"
+    },
+    "aliases": {
+      "title": "專案名稱",
+      "subtitle": "替 Claude Code 專案取比較好認的名稱；留白則用自動產生的名稱",
+      "folder": "資料夾",
+      "auto": "自動名稱",
+      "alias": "自訂名稱",
+      "empty": "目前沒有 Claude Code 專案。"
+    },
+    "language": {
+      "title": "語言"
+    },
+    "status": {
+      "title": "狀態",
+      "version": "ccusage 版本",
+      "fetchedAt": "資料更新時間",
+      "range": "資料範圍",
+      "agents": "偵測到的 agent",
+      "file": "設定檔",
+      "notWritable": "無法寫入，設定不會被儲存"
+    },
+    "default": "預設：{value}",
+    "fromDefault": "使用預設值",
+    "resetField": "還原預設",
+    "save": "儲存",
+    "discard": "捨棄變更",
+    "saved": "已儲存設定",
+    "saveFailed": "儲存失敗：{message}",
+    "invalid": "這個值不正確",
+    "notWritable": "設定檔所在的資料夾無法寫入，所以設定無法儲存。在 Docker 中請掛載一個可寫入的資料夾並設定 DATA_DIR。",
+    "unsaved": "有尚未儲存的變更"
   }
 }

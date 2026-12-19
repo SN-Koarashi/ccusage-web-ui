@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
   // ccusage is spawned as a child process, never imported, so the tracer
   // cannot see it. Ship the wrapper and the native binary with the API routes.
   outputFileTracingIncludes: {
-    "/api/*": [
+    "/api/**": [
       "./node_modules/ccusage/**/*",
       "./node_modules/@ccusage/**/*",
     ],

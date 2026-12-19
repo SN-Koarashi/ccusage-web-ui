@@ -115,3 +115,36 @@ describe("normalizeSessions", () => {
     expect(sessions[0].tokens).toBe(9);
   });
 });
+
+describe("normalizeBlocks", () => {
+  it("drops gaps, sums tokens, keeps burn rate and projection of the active block", async () => {
+    const { normalizeBlocks } = await import("./normalize");
+    const blocks = normalizeBlocks(
+      {
+        blocks: [
+          {
+            id: "b2", startTime: "2026-12-19T12:00:00Z", endTime: "2026-12-19T17:00:00Z", actualEndTime: "2026-12-19T14:00:00Z",
+            isActive: true, isGap: false, entries: 3, costUSD: 2,
+            tokenCounts: { inputTokens: 1, outputTokens: 2, cacheCreationInputTokens: 3, cacheReadInputTokens: 4 },
+            models: ["opus"], burnRate: { costPerHour: 1, tokensPerMinute: 2 }, projection: { remainingMinutes: 180, totalCost: 5, totalTokens: 50 },
+          },
+          {
+            id: "gap", startTime: "2026-12-19T07:00:00Z", endTime: "2026-12-19T12:00:00Z", actualEndTime: null,
+            isActive: false, isGap: true, entries: 0, burnRate: null, projection: null,
+          },
+          {
+            id: "b1", startTime: "2026-12-18T16:30:00Z", endTime: "2026-12-18T21:30:00Z", actualEndTime: "2026-12-18T18:00:00Z",
+            isActive: false, isGap: false, entries: 1, costUSD: 1, totalTokens: 9, burnRate: null, projection: null,
+          },
+        ],
+      },
+      "Asia/Taipei",
+    );
+    expect(blocks.map((b) => b.id)).toEqual(["b1", "b2"]);
+    // 16:30Z is 00:30 the next day in Taipei.
+    expect(blocks[0].startDate).toBe("2026-12-19");
+    expect(blocks[1].tokens).toBe(10);
+    expect(blocks[1].projection?.totalCost).toBe(5);
+    expect(blocks[0].burnRate).toBeNull();
+  });
+});

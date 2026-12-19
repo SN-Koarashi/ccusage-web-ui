@@ -43,3 +43,5 @@ next-env.d.ts
 !.env.example
 
 PLAN.md
+# settings saved from the UI
+/.data/

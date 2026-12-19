@@ -1,17 +1,29 @@
 import { getServerConfig, type ServerConfig } from "@/server/config";
 import {
   normalize,
+  normalizeBlocks,
+  normalizeSessionDetail,
   normalizeSessions,
+  type ClaudeBlocksReport,
   type ClaudeInstancesReport,
+  type ClaudeSessionDetailReport,
   type ClaudeSessionsReport,
   type Normalized,
   type UnifiedDailyReport,
 } from "@/server/ccusage/normalize";
 import { ccusageVersion, runJson } from "@/server/ccusage/runner";
-import type { SessionInfo, SessionsPayload, UsagePayload } from "@/lib/usage/types";
+import type {
+  BlockInfo,
+  BlocksPayload,
+  SessionDetailPayload,
+  SessionInfo,
+  SessionsPayload,
+  UsagePayload,
+} from "@/lib/usage/types";
 
 interface Snapshot extends Normalized {
   sessions: SessionInfo[];
+  blocks: BlockInfo[];
   fetchedAt: number;
   /** Settings the snapshot was built with; a change invalidates it. */
   key: string;
@@ -38,7 +50,7 @@ function cacheKey(config: ServerConfig): string {
 }
 
 async function load(config: ServerConfig): Promise<Snapshot> {
-  const [claude, unified, sessions, version] = await Promise.all([
+  const [claude, unified, sessions, blocks, version] = await Promise.all([
     runJson<ClaudeInstancesReport>(config, [
       "claude",
       "daily",
@@ -49,12 +61,14 @@ async function load(config: ServerConfig): Promise<Snapshot> {
     ]),
     runJson<UnifiedDailyReport>(config, ["daily", "--by-agent"]),
     runJson<ClaudeSessionsReport>(config, ["claude", "session", "--breakdown", "--mode", config.mode]),
+    runJson<ClaudeBlocksReport>(config, ["claude", "blocks", "--mode", config.mode]),
     ccusageVersion(config),
   ]);
 
   return {
     ...normalize(claude, unified, config.projectAliases),
     sessions: normalizeSessions(sessions, config.timezone),
+    blocks: normalizeBlocks(blocks, config.timezone),
     fetchedAt: Date.now(),
     key: cacheKey(config),
     config: {
@@ -145,5 +159,35 @@ export function toSessionsPayload(
       (s) => (!since || s.lastDate >= since) && (!until || s.firstDate <= until),
     ),
   };
+}
+
+export function toBlocksPayload({ snapshot }: { snapshot: Snapshot }): BlocksPayload {
+  return { fetchedAt: new Date(snapshot.fetchedAt).toISOString(), blocks: snapshot.blocks };
+}
+
+const detailCache = new Map<string, Promise<SessionDetailPayload>>();
+const DETAIL_CACHE_MAX = 50;
+
+/**
+ * Every request of one session. Only ids from the current snapshot are
+ * accepted, so nothing user-typed reaches ccusage's arguments. Cached per
+ * snapshot: a refresh drops it.
+ */
+export async function getSessionDetail(id: string): Promise<SessionDetailPayload | null> {
+  const { snapshot } = await getSnapshot();
+  if (!snapshot.sessions.some((s) => s.id === id)) return null;
+
+  const key = `${snapshot.fetchedAt}:${id}`;
+  let pending = detailCache.get(key);
+  if (!pending) {
+    const config = getServerConfig();
+    pending = runJson<ClaudeSessionDetailReport>(config, ["claude", "session", "--id", id, "--mode", config.mode]).then(
+      (report) => ({ id, requests: normalizeSessionDetail(report) }),
+    );
+    pending.catch(() => detailCache.delete(key));
+    if (detailCache.size >= DETAIL_CACHE_MAX) detailCache.delete(detailCache.keys().next().value!);
+    detailCache.set(key, pending);
+  }
+  return pending;
 }
 

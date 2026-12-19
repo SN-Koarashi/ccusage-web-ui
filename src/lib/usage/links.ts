@@ -9,6 +9,13 @@ export function projectHref(projectId: string, filters: Filters): string {
   return `/projects/${encodeURIComponent(projectId)}${query ? `?${query}` : ""}`;
 }
 
+/** The sessions page with one session open, keeping the date range and metric. */
+export function sessionHref(sessionId: string, filters: Filters): string {
+  const query = serializeFilters({ ...filters, agents: [], projects: [], models: [] });
+  query.set("session", sessionId);
+  return `/sessions?${query.toString()}`;
+}
+
 /** List page with the same filters. */
 export function withFilters(path: string, filters: Filters): string {
   const query = serializeFilters(filters).toString();

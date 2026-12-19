@@ -26,7 +26,7 @@ export function DataTable<Row>({
 }: {
   columns: Column<Row>[];
   rows: Row[];
-  rowKey: (row: Row) => string;
+  rowKey: (row: Row, index: number) => string;
   maxHeight?: number;
 }) {
   return (
@@ -46,8 +46,8 @@ export function DataTable<Row>({
           </TableRow>
         </TableHead>
         <TableBody>
-          {rows.map((row) => (
-            <TableRow key={rowKey(row)} hover>
+          {rows.map((row, i) => (
+            <TableRow key={rowKey(row, i)} hover>
               {columns.map((c) => (
                 <TableCell key={c.key} align={c.numeric ? "right" : "left"} sx={{ whiteSpace: "nowrap" }}>
                   {c.render(row)}

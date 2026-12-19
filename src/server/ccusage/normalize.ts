@@ -1,5 +1,12 @@
 import { buildProjectNames } from "@/server/ccusage/projectName";
-import { UNATTRIBUTED, type Fact, type ProjectInfo, type SessionInfo } from "@/lib/usage/types";
+import {
+  UNATTRIBUTED,
+  type BlockInfo,
+  type Fact,
+  type ProjectInfo,
+  type SessionInfo,
+  type SessionRequest,
+} from "@/lib/usage/types";
 
 /* ---------- Shapes printed by ccusage 20.x (only the fields we read) ---------- */
 
@@ -46,6 +53,43 @@ export interface ClaudeSessionsReport {
     lastActivity: string;
     totalTokens?: number;
   })[];
+}
+
+/** `ccusage claude blocks --json` */
+export interface ClaudeBlocksReport {
+  blocks?: {
+    id: string;
+    startTime: string;
+    endTime: string;
+    actualEndTime: string | null;
+    isActive: boolean;
+    isGap: boolean;
+    entries: number;
+    tokenCounts?: {
+      inputTokens?: number;
+      outputTokens?: number;
+      cacheCreationInputTokens?: number;
+      cacheReadInputTokens?: number;
+    };
+    totalTokens?: number;
+    costUSD?: number;
+    models?: string[];
+    burnRate: { costPerHour: number; tokensPerMinute: number } | null;
+    projection: { remainingMinutes: number; totalCost: number; totalTokens: number } | null;
+  }[];
+}
+
+/** `ccusage claude session --id <id> --json` */
+export interface ClaudeSessionDetailReport {
+  sessionId?: string;
+  entries?: {
+    timestamp: string;
+    model?: string;
+    inputTokens?: number;
+    outputTokens?: number;
+    cacheCreationTokens?: number;
+    cacheReadTokens?: number;
+  }[];
 }
 
 /* ---------- Normalization ---------- */
@@ -203,6 +247,13 @@ export function normalizeSessions(report: ClaudeSessionsReport, timeZone: string
         firstDate: dateIn(first, timeZone),
         lastDate: dateIn(s.lastActivity, timeZone),
         models: s.modelsUsed ?? s.modelBreakdowns?.map((m) => m.modelName) ?? [],
+        modelBreakdown: (s.modelBreakdowns ?? [])
+          .map((m) => ({
+            model: m.modelName || UNKNOWN_MODEL,
+            cost: n(m.cost),
+            tokens: n(m.inputTokens) + n(m.outputTokens) + n(m.cacheCreationTokens) + n(m.cacheReadTokens),
+          }))
+          .sort((a, b) => b.cost - a.cost),
         input,
         output,
         cacheCreate,
@@ -212,5 +263,57 @@ export function normalizeSessions(report: ClaudeSessionsReport, timeZone: string
       };
     })
     .sort((a, b) => b.lastActivity.localeCompare(a.lastActivity));
+}
+
+export function normalizeBlocks(report: ClaudeBlocksReport, timeZone: string): BlockInfo[] {
+  return (report.blocks ?? [])
+    .filter((b) => !b.isGap)
+    .map((b) => {
+      const t = b.tokenCounts ?? {};
+      const input = n(t.inputTokens);
+      const output = n(t.outputTokens);
+      const cacheCreate = n(t.cacheCreationInputTokens);
+      const cacheRead = n(t.cacheReadInputTokens);
+      return {
+        id: b.id,
+        start: b.startTime,
+        end: b.endTime,
+        actualEnd: b.actualEndTime,
+        startDate: dateIn(b.startTime, timeZone),
+        isActive: b.isActive,
+        entries: n(b.entries),
+        input,
+        output,
+        cacheCreate,
+        cacheRead,
+        tokens: n(b.totalTokens) || input + output + cacheCreate + cacheRead,
+        cost: n(b.costUSD),
+        models: b.models ?? [],
+        burnRate: b.burnRate
+          ? { costPerHour: n(b.burnRate.costPerHour), tokensPerMinute: n(b.burnRate.tokensPerMinute) }
+          : null,
+        projection: b.projection
+          ? {
+              remainingMinutes: n(b.projection.remainingMinutes),
+              totalCost: n(b.projection.totalCost),
+              totalTokens: n(b.projection.totalTokens),
+            }
+          : null,
+      };
+    })
+    .sort((a, b) => a.start.localeCompare(b.start));
+}
+
+export function normalizeSessionDetail(report: ClaudeSessionDetailReport): SessionRequest[] {
+  return (report.entries ?? [])
+    .map((e) => ({
+      timestamp: e.timestamp,
+      model: e.model || UNKNOWN_MODEL,
+      input: n(e.inputTokens),
+      output: n(e.outputTokens),
+      cacheCreate: n(e.cacheCreationTokens),
+      cacheRead: n(e.cacheReadTokens),
+    }))
+    .sort((a, b) => a.timestamp.localeCompare(b.timestamp));
 }
 

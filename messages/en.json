@@ -29,10 +29,6 @@
     "zh-TW": "繁體中文",
     "en": "English"
   },
-  "comingSoon": {
-    "title": "{page}",
-    "body": "This page is planned for {milestone}."
-  },
   "filters": {
     "range": {
       "7d": "Last 7 days",
@@ -122,7 +118,13 @@
     "lastActivity": "Last activity",
     "span": "Span",
     "models": "Models",
-    "session": "Session"
+    "session": "Session",
+    "requests": "Requests",
+    "activeDuration": "Active time",
+    "costPerHour": "Cost per hour",
+    "ended": "Ended",
+    "context": "Context size",
+    "time": "Time"
   },
   "projects": {
     "count": "{count} projects with usage",
@@ -182,5 +184,130 @@
       "subtitle": "Models each agent used; share is of that agent's cost"
     },
     "unattributedNote": "ccusage cannot split agents other than Claude Code by project; project views list them as “(unattributed)”."
+  },
+  "sessions": {
+    "count": "Sessions",
+    "total": "Total cost",
+    "avgCost": "Average cost per session",
+    "medianSpan": "Median span",
+    "list": {
+      "title": "Sessions",
+      "subtitle": "Claude Code sessions overlapping the range; select a row for details"
+    },
+    "onlyClaude": "Only Claude Code provides session data.",
+    "detail": {
+      "title": "Session details",
+      "close": "Close",
+      "copy": "Copy ID",
+      "copied": "Copied",
+      "project": "Project",
+      "started": "Started",
+      "lastActivity": "Last activity",
+      "span": "Span",
+      "requests": "Requests",
+      "models": {
+        "title": "Models",
+        "subtitle": "Cost per model"
+      },
+      "context": {
+        "title": "Context size per request",
+        "subtitle": "Input + cache writes + cache reads; a sudden drop is usually /compact or /clear"
+      },
+      "notFound": "This session is not in the current data.",
+      "loadFailed": "Could not load session details"
+    }
+  },
+  "blocks": {
+    "active": {
+      "title": "Active block",
+      "window": "{start} – {end}",
+      "elapsed": "{elapsed} in, {remaining} left",
+      "costSoFar": "Cost so far",
+      "burnRate": "Burn rate",
+      "perHour": "{value}/hour",
+      "tokensPerMinute": "{value} tokens/min",
+      "projected": "Projected block cost",
+      "projectedTokens": "Projected block tokens",
+      "vsLargest": "Projected tokens vs your largest block",
+      "largest": "Largest block so far: {value}",
+      "statusOk": "Within your usual range",
+      "statusHigh": "Close to your largest",
+      "statusOver": "Will exceed your largest",
+      "none": "No block is active right now.",
+      "lastEnded": "The last block ended {time}."
+    },
+    "count": "Blocks",
+    "avgCost": "Average cost per block",
+    "maxCost": "Most expensive block",
+    "avgActive": "Average active time",
+    "timeline": {
+      "title": "Block timeline",
+      "subtitle": "One bar per 5-hour billing block, placed at its start time",
+      "projection": "Projected (active)"
+    },
+    "table": {
+      "title": "Blocks",
+      "subtitle": "Sort, search and export to CSV"
+    },
+    "activeChip": "Active"
+  },
+  "settings": {
+    "data": {
+      "title": "Data and costs",
+      "subtitle": "Changes re-run ccusage"
+    },
+    "timezone": {
+      "label": "Timezone",
+      "help": "Used to split usage into days"
+    },
+    "mode": {
+      "label": "Cost calculation",
+      "auto": "Auto",
+      "autoHelp": "Use recorded costs when present, otherwise calculate from prices (recommended)",
+      "calculate": "Always calculate",
+      "calculateHelp": "Always calculate from token counts and prices",
+      "display": "Recorded only",
+      "displayHelp": "Only use costs Claude Code recorded; missing ones count as 0",
+      "note": "Affects Claude Code only; other agents are always calculated from prices."
+    },
+    "offline": {
+      "label": "Offline pricing",
+      "help": "Use ccusage's built-in price table instead of fetching prices online"
+    },
+    "ttl": {
+      "label": "Cache time",
+      "help": "Seconds during which reopening a page reuses the last ccusage run",
+      "unit": "s"
+    },
+    "aliases": {
+      "title": "Project names",
+      "subtitle": "Give Claude Code projects names you recognize; leave blank to use the generated name",
+      "folder": "Folder",
+      "auto": "Generated name",
+      "alias": "Custom name",
+      "empty": "No Claude Code projects yet."
+    },
+    "language": {
+      "title": "Language"
+    },
+    "status": {
+      "title": "Status",
+      "version": "ccusage version",
+      "fetchedAt": "Data updated",
+      "range": "Data range",
+      "agents": "Agents found",
+      "file": "Settings file",
+      "notWritable": "Not writable; settings will not be saved"
+    },
+    "default": "Default: {value}",
+    "fromDefault": "Using the default",
+    "resetField": "Reset to default",
+    "save": "Save",
+    "discard": "Discard changes",
+    "saved": "Settings saved",
+    "saveFailed": "Could not save: {message}",
+    "invalid": "This value is not valid",
+    "notWritable": "The settings folder is not writable, so settings cannot be saved. In Docker, mount a writable folder and set DATA_DIR.",
+    "unsaved": "You have unsaved changes"
   }
 }

@@ -20,11 +20,11 @@ import { DAILY_TOP_N, StackedDailyChart } from "@/components/charts/StackedDaily
 import { DashboardStates } from "@/components/dashboard/DataStates";
 import { FilterBar } from "@/components/filters/FilterBar";
 import { KpiRow } from "@/components/overview/KpiRow";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { SERIES, slotColor } from "@/lib/chart/palette";
 import { agentLabel } from "@/lib/usage/agents";
 import { assignSlots, groupBy, stackedDaily, summarize, topWithOther, type RankedPart } from "@/lib/usage/aggregate";
-import { withFilters } from "@/lib/usage/links";
+import { sessionHref, withFilters } from "@/lib/usage/links";
 import { useDashboard } from "@/lib/usage/useDashboard";
 import { useSessions } from "@/lib/usage/useUsage";
 
@@ -45,6 +45,7 @@ export function ProjectDetail() {
   const dash = useDashboard({ projectId: id });
   const { filters, update, derived, names, dimmed, data } = dash;
   const sessionsQuery = useSessions();
+  const router = useRouter();
   const metric = filters.metric;
   const project = data?.projects.find((p) => p.id === id);
   const back = withFilters("/projects", filters);
@@ -171,7 +172,11 @@ export function ProjectDetail() {
                       {t("detail.sessions.empty")}
                     </Typography>
                   ) : (
-                    <SessionTable sessions={sessions} label={t("detail.sessions.title")} />
+                    <SessionTable
+                      sessions={sessions}
+                      label={t("detail.sessions.title")}
+                      onOpen={(sid) => router.push(sessionHref(sid, filters))}
+                    />
                   )
                 }
               />

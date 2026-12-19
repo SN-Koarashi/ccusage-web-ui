@@ -1,4 +1,5 @@
-import type { CostMode } from "@/lib/usage/types";
+import type { CostMode, UserSettings } from "@/lib/usage/types";
+import { readSettings } from "@/server/settingsStore";
 
 const COST_MODES: readonly CostMode[] = ["auto", "calculate", "display"];
 
@@ -45,8 +46,8 @@ export interface ServerConfig {
   projectAliases: Map<string, string>;
 }
 
-/** Read on every call so a dev server picks up .env changes without a restart. */
-export function getServerConfig(): ServerConfig {
+/** Defaults from environment variables (or built-in fallbacks). */
+export function getEnvConfig(): ServerConfig {
   const env = process.env;
   const mode = (env.CCUSAGE_MODE ?? "auto") as CostMode;
   return {
@@ -58,4 +59,25 @@ export function getServerConfig(): ServerConfig {
     runTimeoutMs: int(env.CCUSAGE_TIMEOUT_SECONDS, 120) * 1000,
     projectAliases: aliases(env.PROJECT_ALIASES),
   };
+}
+
+/** Apply saved settings on top of a base config. */
+export function applySettings(base: ServerConfig, saved: UserSettings): ServerConfig {
+  return {
+    ...base,
+    timezone: saved.timezone ?? base.timezone,
+    mode: saved.mode ?? base.mode,
+    offline: saved.offline ?? base.offline,
+    cacheTtlMs: saved.cacheTtlSeconds != null ? saved.cacheTtlSeconds * 1000 : base.cacheTtlMs,
+    projectAliases: new Map([...base.projectAliases, ...Object.entries(saved.projectAliases ?? {})]),
+  };
+}
+
+/**
+ * Environment defaults with the settings saved from the UI applied. Read on
+ * every call (the settings file is re-read only when it changes), so changes
+ * take effect without a restart.
+ */
+export function getServerConfig(): ServerConfig {
+  return applySettings(getEnvConfig(), readSettings());
 }

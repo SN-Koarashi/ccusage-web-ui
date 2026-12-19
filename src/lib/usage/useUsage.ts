@@ -3,10 +3,21 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useHydrated } from "@/lib/useHydrated";
-import type { SessionsPayload, UsageErrorPayload, UsagePayload } from "./types";
+import type {
+  BlocksPayload,
+  SessionDetailPayload,
+  SessionsPayload,
+  SettingsErrors,
+  SettingsPayload,
+  UsageErrorPayload,
+  UsagePayload,
+  UserSettings,
+} from "./types";
 
 const USAGE_KEY = ["usage"] as const;
 const SESSIONS_KEY = ["sessions"] as const;
+const BLOCKS_KEY = ["blocks"] as const;
+const SETTINGS_KEY = ["settings"] as const;
 export const REFRESH_KEY = ["refresh"] as const;
 
 async function getJson<T>(url: string): Promise<T> {
@@ -69,6 +80,68 @@ export function useSessions() {
   );
 }
 
+/** Claude billing blocks. The active one moves, so poll more often. */
+export function useBlocks() {
+  return useHydratedQuery<BlocksPayload>(
+    useQuery({
+      queryKey: BLOCKS_KEY,
+      queryFn: () => getJson<BlocksPayload>("/api/blocks"),
+      refetchInterval: 30_000,
+    }),
+  );
+}
+
+/** Every request of one session; nothing is fetched without an id. */
+export function useSessionDetail(id: string | null) {
+  return useHydratedQuery<SessionDetailPayload>(
+    useQuery({
+      queryKey: ["session", id],
+      queryFn: () => getJson<SessionDetailPayload>(`/api/sessions/${encodeURIComponent(id!)}`),
+      enabled: id != null,
+      staleTime: 5 * 60_000,
+    }),
+  );
+}
+
+export function useSettings() {
+  return useHydratedQuery<SettingsPayload>(
+    useQuery({ queryKey: SETTINGS_KEY, queryFn: () => getJson<SettingsPayload>("/api/settings") }),
+  );
+}
+
+export class SettingsSaveError extends Error {
+  constructor(
+    message: string,
+    readonly fields: SettingsErrors = {},
+  ) {
+    super(message);
+  }
+}
+
+/** Save a settings patch (null resets a field), then reload everything built from it. */
+export function useSaveSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: REFRESH_KEY,
+    mutationFn: async (patch: { [K in keyof UserSettings]?: UserSettings[K] | null }) => {
+      const res = await fetch("/api/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      const body = (await res.json()) as SettingsPayload & { error?: string; fields?: SettingsErrors };
+      if (!res.ok) throw new SettingsSaveError(body.error ?? `HTTP ${res.status}`, body.fields);
+      return body as SettingsPayload;
+    },
+    onSuccess: (data) => {
+      queryClient.setQueryData(SETTINGS_KEY, data);
+      void queryClient.invalidateQueries({
+        predicate: (q) => q.queryKey[0] !== SETTINGS_KEY[0],
+      });
+    },
+  });
+}
+
 /** Re-runs ccusage on the server, bypassing its cache. */
 export function useRefreshUsage() {
   const queryClient = useQueryClient();
@@ -77,8 +150,9 @@ export function useRefreshUsage() {
     mutationFn: () => fetchUsage(true),
     onSuccess: (data) => {
       queryClient.setQueryData(USAGE_KEY, data);
-      // Sessions come from the same server snapshot.
+      // Sessions and blocks come from the same server snapshot.
       void queryClient.invalidateQueries({ queryKey: SESSIONS_KEY });
+      void queryClient.invalidateQueries({ queryKey: BLOCKS_KEY });
     },
   });
 }
