@@ -1,0 +1,130 @@
+import { getServerConfig, type ServerConfig } from "@/server/config";
+import {
+  normalize,
+  type ClaudeInstancesReport,
+  type Normalized,
+  type UnifiedDailyReport,
+} from "@/server/ccusage/normalize";
+import { ccusageVersion, runJson } from "@/server/ccusage/runner";
+import type { UsagePayload } from "@/lib/usage/types";
+
+interface Snapshot extends Normalized {
+  fetchedAt: number;
+  /** Settings the snapshot was built with; a change invalidates it. */
+  key: string;
+  config: UsagePayload["config"];
+}
+
+interface CacheState {
+  snapshot: Snapshot | null;
+  inflight: Promise<Snapshot> | null;
+}
+
+// Kept on globalThis so dev-server hot reloads don't drop the cache.
+const g = globalThis as typeof globalThis & { __ccusageCache?: CacheState };
+const cache: CacheState = (g.__ccusageCache ??= { snapshot: null, inflight: null });
+
+function cacheKey(config: ServerConfig): string {
+  return JSON.stringify([
+    config.ccusageBin,
+    config.offline,
+    config.mode,
+    config.timezone,
+    [...config.projectAliases],
+  ]);
+}
+
+async function load(config: ServerConfig): Promise<Snapshot> {
+  const [claude, unified, version] = await Promise.all([
+    runJson<ClaudeInstancesReport>(config, [
+      "claude",
+      "daily",
+      "--instances",
+      "--breakdown",
+      "--mode",
+      config.mode,
+    ]),
+    runJson<UnifiedDailyReport>(config, ["daily", "--by-agent"]),
+    ccusageVersion(config),
+  ]);
+
+  return {
+    ...normalize(claude, unified, config.projectAliases),
+    fetchedAt: Date.now(),
+    key: cacheKey(config),
+    config: {
+      timezone: config.timezone,
+      offline: config.offline,
+      mode: config.mode,
+      ccusageVersion: version,
+    },
+  };
+}
+
+function refresh(config: ServerConfig): Promise<Snapshot> {
+  // Collapse concurrent refreshes into one ccusage run.
+  cache.inflight ??= load(config)
+    .then((snapshot) => {
+      cache.snapshot = snapshot;
+      return snapshot;
+    })
+    .finally(() => {
+      cache.inflight = null;
+    });
+  return cache.inflight;
+}
+
+/**
+ * Stale-while-revalidate: a fresh snapshot is returned as is; an expired one
+ * is returned at once (marked stale) while ccusage runs in the background.
+ * Only the first request, a settings change, or `force` waits for ccusage.
+ */
+export async function getSnapshot(
+  { force = false }: { force?: boolean } = {},
+): Promise<{ snapshot: Snapshot; stale: boolean }> {
+  const config = getServerConfig();
+  const current = cache.snapshot;
+  const usable = current && current.key === cacheKey(config);
+
+  if (!force && usable) {
+    if (Date.now() - current.fetchedAt < config.cacheTtlMs) {
+      return { snapshot: current, stale: false };
+    }
+    refresh(config).catch((error) => {
+      console.error("[ccusage] background refresh failed:", error);
+    });
+    return { snapshot: current, stale: true };
+  }
+
+  return { snapshot: await refresh(config), stale: false };
+}
+
+export interface RangeFilter {
+  since?: string;
+  until?: string;
+}
+
+/** Build the API payload, keeping only facts inside [since, until]. */
+export function toPayload(
+  { snapshot, stale }: { snapshot: Snapshot; stale: boolean },
+  { since, until }: RangeFilter,
+): UsagePayload {
+  const facts = snapshot.facts.filter(
+    (f) => (!since || f.date >= since) && (!until || f.date <= until),
+  );
+  const projectIds = new Set(facts.map((f) => f.projectId));
+
+  return {
+    fetchedAt: new Date(snapshot.fetchedAt).toISOString(),
+    stale,
+    config: snapshot.config,
+    range: {
+      first: facts[0]?.date ?? null,
+      last: facts.at(-1)?.date ?? null,
+    },
+    agents: [...new Set(facts.map((f) => f.agent))].sort(),
+    models: [...new Set(facts.map((f) => f.model))].sort(),
+    projects: snapshot.projects.filter((p) => projectIds.has(p.id)),
+    facts,
+  };
+}

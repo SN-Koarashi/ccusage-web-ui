@@ -1,0 +1,55 @@
+{
+  "app": {
+    "title": "ccusage Dashboard",
+    "description": "Token usage and cost of local coding agents"
+  },
+  "nav": {
+    "overview": "Overview",
+    "projects": "Projects",
+    "matrix": "Day × Project",
+    "agents": "Agents",
+    "sessions": "Sessions",
+    "blocks": "Billing blocks",
+    "settings": "Settings",
+    "openMenu": "Open menu"
+  },
+  "common": {
+    "refresh": "Refresh",
+    "refreshing": "Refreshing…",
+    "language": "Language",
+    "loading": "Loading…",
+    "retry": "Retry",
+    "loadFailed": "Could not load usage data",
+    "unattributed": "(unattributed)",
+    "updatedAt": "Updated {time}",
+    "stale": "Data is out of date; refreshing in the background",
+    "noData": "No usage data found"
+  },
+  "locales": {
+    "zh-TW": "繁體中文",
+    "en": "English"
+  },
+  "status": {
+    "title": "Data status",
+    "subtitle": "Confirms that ccusage can read your local data. Charts arrive in M2.",
+    "range": "Date range",
+    "days": "Days with usage",
+    "totalCost": "Total cost",
+    "totalTokens": "Total tokens",
+    "agents": "Agents",
+    "projects": "Projects",
+    "models": "Models",
+    "rows": "Rows",
+    "timezone": "Timezone",
+    "pricing": "Pricing",
+    "pricingOnline": "Online (LiteLLM)",
+    "pricingOffline": "Offline cache",
+    "version": "ccusage version",
+    "projectList": "Detected projects",
+    "projectCost": "Cost"
+  },
+  "comingSoon": {
+    "title": "{page}",
+    "body": "This page is planned for {milestone}."
+  }
+}

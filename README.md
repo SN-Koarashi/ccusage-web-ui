@@ -1,0 +1,31 @@
+# ccusage 網頁儀表板
+
+[ccusage](https://github.com/ccusage/ccusage) 的網頁儀表板：以「天 + 專案」檢視本機各 coding agent（Claude Code、Codex 等）的 token 用量與費用。使用 Next.js、Material UI（深色、Material 3 風格），支援繁體中文與英文。
+
+設計與里程碑見 [PLAN.md](PLAN.md)。
+
+## 本機執行
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+```
+
+設定都用環境變數，見 [.env.example](.env.example)。
+
+## 指令
+
+| 指令 | 說明 |
+|---|---|
+| `npm run dev` | 開發伺服器 |
+| `npm run build` / `npm start` | 正式版建置與啟動（`output: standalone`） |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | 產生路由型別後執行 `tsc --noEmit` |
+| `npm run gen:tokens` | 依種子色重新產生 M3 色彩 token（需要 bun）：`npm run gen:tokens -- '#6750A4'` |
+
+## API
+
+- `GET /api/usage?since=YYYY-MM-DD&until=YYYY-MM-DD&refresh=1`：事實表（每列為 天 × agent × 專案 × 模型）。`refresh=1` 會略過伺服器快取，重新執行 ccusage。
+- `GET /api/health`：確認 ccusage 執行檔能正常執行。
+
+Docker 部署會在 M5 加入。

@@ -1,0 +1,55 @@
+{
+  "app": {
+    "title": "ccusage 儀表板",
+    "description": "檢視本機各 coding agent 的 token 用量與費用"
+  },
+  "nav": {
+    "overview": "總覽",
+    "projects": "專案",
+    "matrix": "天 × 專案",
+    "agents": "Agent",
+    "sessions": "Session",
+    "blocks": "計費區塊",
+    "settings": "設定",
+    "openMenu": "開啟選單"
+  },
+  "common": {
+    "refresh": "重新整理",
+    "refreshing": "更新中…",
+    "language": "語言",
+    "loading": "載入中…",
+    "retry": "重試",
+    "loadFailed": "無法載入用量資料",
+    "unattributed": "(未歸屬)",
+    "updatedAt": "更新於 {time}",
+    "stale": "資料已過期，背景更新中",
+    "noData": "找不到任何用量資料"
+  },
+  "locales": {
+    "zh-TW": "繁體中文",
+    "en": "English"
+  },
+  "status": {
+    "title": "資料狀態",
+    "subtitle": "確認 ccusage 已讀到本機資料。圖表會在 M2 加入。",
+    "range": "日期範圍",
+    "days": "有用量的天數",
+    "totalCost": "總費用",
+    "totalTokens": "總 token",
+    "agents": "Agent",
+    "projects": "專案",
+    "models": "模型",
+    "rows": "資料列",
+    "timezone": "時區",
+    "pricing": "價格來源",
+    "pricingOnline": "線上（LiteLLM）",
+    "pricingOffline": "離線快取",
+    "version": "ccusage 版本",
+    "projectList": "偵測到的專案",
+    "projectCost": "費用"
+  },
+  "comingSoon": {
+    "title": "{page}",
+    "body": "這個頁面預計在 {milestone} 完成。"
+  }
+}
