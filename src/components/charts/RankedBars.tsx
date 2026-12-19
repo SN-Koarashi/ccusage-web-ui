@@ -35,16 +35,7 @@ export function RankedBars({
   return (
     <Box
       component="ul"
-      sx={{
-        listStyle: "none",
-        m: 0,
-        p: 0,
-        display: "grid",
-        gridTemplateColumns: "minmax(80px, 38%) 1fr",
-        rowGap: 1.25,
-        columnGap: 1.5,
-        alignItems: "center",
-      }}
+      sx={{ listStyle: "none", m: 0, p: 0, display: "grid", rowGap: 0.5 }}
     >
       {parts.map((p) => {
         const label = labelOf(p.key);
@@ -57,24 +48,25 @@ export function RankedBars({
             placement="top"
             title={`${label} · ${value} · ${t("share")} ${formatPercent(share, locale, 1)}`}
           >
+            {/* Each row is a real box (not display: contents): the tooltip
+                anchors to its rect, and focus can draw an outline around it.
+                Every row uses the same columns, so names and bars line up. */}
             <Box
               component="li"
               tabIndex={0}
               aria-label={`${label}: ${value} (${formatPercent(share, locale, 1)})`}
               sx={{
-                display: "contents",
+                display: "grid",
+                gridTemplateColumns: "minmax(80px, 38%) 1fr",
+                columnGap: 1.5,
+                alignItems: "center",
+                py: 0.375,
+                borderRadius: 1,
                 "&:hover .bar, &:focus-visible .bar": { filter: "brightness(1.15)" },
-                "&:focus-visible .name": { textDecoration: "underline" },
-                outline: "none",
+                "&:focus-visible": { outline: `2px solid ${m3.primary}`, outlineOffset: 2 },
               }}
             >
-              <Typography
-                className="name"
-                variant="body2"
-                noWrap
-                title={label}
-                sx={{ color: "text.secondary" }}
-              >
+              <Typography variant="body2" noWrap sx={{ color: "text.secondary" }}>
                 {label}
               </Typography>
               <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
