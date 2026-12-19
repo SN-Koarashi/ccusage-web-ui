@@ -56,7 +56,7 @@ export function MatrixPage() {
     return [
       { field: "date", headerName: t("columns.date"), width: 120 },
       { field: "project", headerName: t("columns.project"), flex: 1, minWidth: 180 },
-      { field: "agent", headerName: t("columns.agent"), width: 130 },
+      { field: "agent", headerName: t("columns.agent"), width: 190 },
       {
         field: "cost",
         headerName: t("columns.cost"),

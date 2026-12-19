@@ -4,6 +4,29 @@ A local web dashboard that charts daily, per-project token usage and cost of Cla
 
 This project turns the command-line reports of [ccusage](https://github.com/ccusage/ccusage) into a web page you can click through and filter. It runs on your own computer and reads the usage logs each agent keeps locally. There is no account to sign in to, and your usage data is never uploaded anywhere. The interface uses a Material Design 3 dark theme and is available in English and Traditional Chinese.
 
+![Overview](screenshots/overview.png)
+
+<table>
+  <tr>
+    <td width="50%"><img src="screenshots/projects.png" alt="Projects"><br><b>Projects</b></td>
+    <td width="50%"><img src="screenshots/project-detail.png" alt="Project detail"><br><b>Project detail</b></td>
+  </tr>
+  <tr>
+    <td><img src="screenshots/matrix.png" alt="Day × Project"><br><b>Day × Project</b></td>
+    <td><img src="screenshots/agents.png" alt="Agents"><br><b>Agents</b></td>
+  </tr>
+  <tr>
+    <td><img src="screenshots/sessions.png" alt="Sessions"><br><b>Sessions</b></td>
+    <td><img src="screenshots/session-detail.png" alt="Session details"><br><b>Session details</b></td>
+  </tr>
+  <tr>
+    <td><img src="screenshots/blocks.png" alt="Billing blocks"><br><b>Billing blocks</b></td>
+    <td><img src="screenshots/settings.png" alt="Settings"><br><b>Settings</b></td>
+  </tr>
+</table>
+
+<sub>Screenshots show generated demo data.</sub>
+
 ## Features
 
 - **Overview**: total cost, total tokens, active days, cost per active day and cache hit rate, each compared with the previous period of the same length. Below that are daily usage stacked by project, a usage calendar, each agent's and each model's share, and a project ranking.

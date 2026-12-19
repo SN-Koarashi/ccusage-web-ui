@@ -106,7 +106,7 @@ export function ProjectTable({
           </Box>
         ),
       },
-      { field: "agent", headerName: t("columns.agent"), width: 130 },
+      { field: "agent", headerName: t("columns.agent"), width: 190 },
       num("cost", t("columns.cost"), (v) => formatCost(v, locale)),
       num("share", t("columns.share"), (v) => formatPercent(v, locale, 1), 110),
       num("tokens", t("columns.tokens"), (v) => formatTokens(v, locale)),
