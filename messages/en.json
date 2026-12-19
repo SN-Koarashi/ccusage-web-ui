@@ -29,27 +29,91 @@
     "zh-TW": "繁體中文",
     "en": "English"
   },
-  "status": {
-    "title": "Data status",
-    "subtitle": "Confirms that ccusage can read your local data. Charts arrive in M2.",
-    "range": "Date range",
-    "days": "Days with usage",
-    "totalCost": "Total cost",
-    "totalTokens": "Total tokens",
-    "agents": "Agents",
-    "projects": "Projects",
-    "models": "Models",
-    "rows": "Rows",
-    "timezone": "Timezone",
-    "pricing": "Pricing",
-    "pricingOnline": "Online (LiteLLM)",
-    "pricingOffline": "Offline cache",
-    "version": "ccusage version",
-    "projectList": "Detected projects",
-    "projectCost": "Cost"
-  },
   "comingSoon": {
     "title": "{page}",
     "body": "This page is planned for {milestone}."
+  },
+  "filters": {
+    "range": {
+      "7d": "Last 7 days",
+      "30d": "Last 30 days",
+      "90d": "Last 90 days",
+      "mtd": "Month to date",
+      "all": "All time",
+      "custom": "Custom"
+    },
+    "dateRange": "Date range",
+    "from": "From",
+    "to": "To",
+    "apply": "Apply",
+    "agents": "Agents",
+    "projects": "Projects",
+    "models": "Models",
+    "countOf": "{label} · {count}",
+    "clear": "Clear selection",
+    "reset": "Reset",
+    "metric": "Metric",
+    "metricCost": "Cost",
+    "metricTokens": "Tokens"
+  },
+  "kpi": {
+    "totalCost": "Total cost",
+    "totalTokens": "Total tokens",
+    "activeDays": "Active days",
+    "activeDaysValue": "{active} / {total} days",
+    "avgPerDay": "Cost per active day",
+    "avgPerDayHint": "Averaged over days with usage",
+    "cacheHit": "Cache hit rate",
+    "cacheHitHint": "Cache reads ÷ (input + cache writes + cache reads)",
+    "vsPrevious": "vs previous period",
+    "noPrevious": "No data in the previous period",
+    "trend": "Daily trend"
+  },
+  "charts": {
+    "showTable": "Show table",
+    "showChart": "Show chart",
+    "empty": "No usage in this period",
+    "other": "Other",
+    "total": "Total",
+    "date": "Date",
+    "weekday": "Weekday",
+    "name": "Name",
+    "share": "Share",
+    "value": "Value",
+    "daily": {
+      "title": "Daily usage",
+      "subtitle": "Stacked by project; projects past the top {count} are grouped as Other"
+    },
+    "calendar": {
+      "title": "Usage calendar",
+      "subtitle": "One cell per day; brighter means more usage",
+      "less": "Less",
+      "more": "More"
+    },
+    "agents": {
+      "title": "Agents",
+      "subtitle": "Usage per agent"
+    },
+    "models": {
+      "title": "Models",
+      "subtitle": "Usage per model; models past the top {count} are grouped as Other"
+    },
+    "projects": {
+      "title": "Project ranking",
+      "subtitle": "Every project in the filtered range"
+    }
+  },
+  "columns": {
+    "project": "Project",
+    "agent": "Agent",
+    "cost": "Cost",
+    "tokens": "Total tokens",
+    "input": "Input",
+    "output": "Output",
+    "cacheCreate": "Cache writes",
+    "cacheRead": "Cache reads",
+    "activeDays": "Active days",
+    "lastActive": "Last active",
+    "share": "Cost share"
   }
 }

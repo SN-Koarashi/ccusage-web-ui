@@ -29,27 +29,91 @@
     "zh-TW": "繁體中文",
     "en": "English"
   },
-  "status": {
-    "title": "資料狀態",
-    "subtitle": "確認 ccusage 已讀到本機資料。圖表會在 M2 加入。",
-    "range": "日期範圍",
-    "days": "有用量的天數",
-    "totalCost": "總費用",
-    "totalTokens": "總 token",
-    "agents": "Agent",
-    "projects": "專案",
-    "models": "模型",
-    "rows": "資料列",
-    "timezone": "時區",
-    "pricing": "價格來源",
-    "pricingOnline": "線上（LiteLLM）",
-    "pricingOffline": "離線快取",
-    "version": "ccusage 版本",
-    "projectList": "偵測到的專案",
-    "projectCost": "費用"
-  },
   "comingSoon": {
     "title": "{page}",
     "body": "這個頁面預計在 {milestone} 完成。"
+  },
+  "filters": {
+    "range": {
+      "7d": "近 7 天",
+      "30d": "近 30 天",
+      "90d": "近 90 天",
+      "mtd": "本月",
+      "all": "全部期間",
+      "custom": "自訂"
+    },
+    "dateRange": "日期範圍",
+    "from": "開始",
+    "to": "結束",
+    "apply": "套用",
+    "agents": "Agent",
+    "projects": "專案",
+    "models": "模型",
+    "countOf": "{label} · {count}",
+    "clear": "清除選取",
+    "reset": "重設",
+    "metric": "指標",
+    "metricCost": "費用",
+    "metricTokens": "Token"
+  },
+  "kpi": {
+    "totalCost": "總費用",
+    "totalTokens": "總 token",
+    "activeDays": "活躍天數",
+    "activeDaysValue": "{active} / {total} 天",
+    "avgPerDay": "日均費用",
+    "avgPerDayHint": "以有用量的天數計算",
+    "cacheHit": "快取命中率",
+    "cacheHitHint": "快取讀取 ÷（輸入 + 快取寫入 + 快取讀取）",
+    "vsPrevious": "較前一期間",
+    "noPrevious": "前一期間沒有資料",
+    "trend": "每日走勢"
+  },
+  "charts": {
+    "showTable": "表格檢視",
+    "showChart": "圖表檢視",
+    "empty": "這段期間沒有用量",
+    "other": "其他",
+    "total": "合計",
+    "date": "日期",
+    "weekday": "星期",
+    "name": "名稱",
+    "share": "佔比",
+    "value": "數值",
+    "daily": {
+      "title": "每日用量",
+      "subtitle": "依專案堆疊；前 {count} 名以外的專案合併為「其他」"
+    },
+    "calendar": {
+      "title": "用量日曆",
+      "subtitle": "每個格子是一天，顏色越亮用量越高",
+      "less": "少",
+      "more": "多"
+    },
+    "agents": {
+      "title": "Agent",
+      "subtitle": "各 agent 的用量"
+    },
+    "models": {
+      "title": "模型",
+      "subtitle": "各模型的用量；前 {count} 名以外合併為「其他」"
+    },
+    "projects": {
+      "title": "專案排行",
+      "subtitle": "篩選範圍內的所有專案"
+    }
+  },
+  "columns": {
+    "project": "專案",
+    "agent": "Agent",
+    "cost": "費用",
+    "tokens": "總 token",
+    "input": "輸入",
+    "output": "輸出",
+    "cacheCreate": "快取寫入",
+    "cacheRead": "快取讀取",
+    "activeDays": "活躍天數",
+    "lastActive": "最後使用",
+    "share": "費用佔比"
   }
 }

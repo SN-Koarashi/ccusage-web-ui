@@ -37,3 +37,31 @@ export function formatDateTime(iso: string, locale: string): string {
     timeStyle: "short",
   }).format(new Date(iso));
 }
+
+/** Axis ticks: "$0", "$25", "$1.2K". */
+export function formatCostCompact(value: number, locale: string): string {
+  return nf(locale, {
+    style: "currency",
+    currency: "USD",
+    notation: "compact",
+    maximumFractionDigits: value !== 0 && Math.abs(value) < 10 ? 1 : 0,
+  }).format(value);
+}
+
+export function formatPercent(value: number, locale: string, digits = 0): string {
+  return nf(locale, { style: "percent", maximumFractionDigits: digits }).format(value);
+}
+
+export function formatSignedPercent(value: number, locale: string): string {
+  return nf(locale, { style: "percent", maximumFractionDigits: 0, signDisplay: "exceptZero" }).format(value);
+}
+
+/** Full value for the active metric (tooltips, tables). */
+export function formatMetric(value: number, metric: "cost" | "tokens", locale: string): string {
+  return metric === "cost" ? formatCost(value, locale) : formatTokens(value, locale);
+}
+
+/** Compact value for the active metric (axes). */
+export function formatMetricAxis(value: number, metric: "cost" | "tokens", locale: string): string {
+  return metric === "cost" ? formatCostCompact(value, locale) : formatTokens(value, locale);
+}

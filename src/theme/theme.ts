@@ -1,4 +1,5 @@
 import { alpha, createTheme } from "@mui/material/styles";
+import type {} from "@mui/x-data-grid/themeAugmentation";
 
 import { m3 } from "./m3Tokens.generated";
 
@@ -31,6 +32,12 @@ export const theme = createTheme({
     background: { default: m3.surface, paper: m3.surfaceContainer },
     text: { primary: m3.onSurface, secondary: m3.onSurfaceVariant },
     divider: m3.outlineVariant,
+    // Grids sit on cards: match the card surface instead of a lighter mix.
+    DataGrid: {
+      bg: m3.surfaceContainerLow,
+      headerBg: m3.surfaceContainerLow,
+      pinnedBg: m3.surfaceContainerLow,
+    },
     action: {
       hover: alpha(m3.onSurface, 0.08),
       selected: alpha(m3.onSurface, 0.12),

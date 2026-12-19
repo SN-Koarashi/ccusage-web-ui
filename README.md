@@ -21,6 +21,7 @@ npm run dev        # http://localhost:3000
 | `npm run build` / `npm start` | 正式版建置與啟動（`output: standalone`） |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | 產生路由型別後執行 `tsc --noEmit` |
+| `npm test` | 單元測試（vitest） |
 | `npm run gen:tokens` | 依種子色重新產生 M3 色彩 token（需要 bun）：`npm run gen:tokens -- '#6750A4'` |
 
 ## API
