@@ -15,6 +15,7 @@ import type { Stacked } from "@/lib/usage/aggregate";
 import { formatLongDate, formatShortDate } from "@/lib/usage/dates";
 import type { Metric } from "@/lib/usage/filters";
 
+/** Series shown before the rest fold into "Other": one per categorical slot. */
 export const DAILY_TOP_N = 7;
 const ZOOM_AFTER_DAYS = 45;
 
@@ -24,7 +25,8 @@ interface AxisParam {
 }
 
 /**
- * Stacked columns, one per day, one segment per project. Segments are
+ * Stacked columns, one per day, one segment per series (project, model or
+ * agent). Segments are
  * separated by a 2px surface gap; only the top segment of each column gets
  * the 4px rounded data-end, the baseline stays square.
  */
@@ -129,13 +131,17 @@ function buildOption(
   };
 }
 
-export function DailyChart({
+export function StackedDailyChart({
+  title,
+  subtitle,
   stacked,
   metric,
   labelOf,
   colorOf,
   dimmed,
 }: {
+  title: string;
+  subtitle?: string;
   stacked: Stacked;
   metric: Metric;
   labelOf: (key: string) => string;
@@ -174,9 +180,9 @@ export function DailyChart({
 
   return (
     <ChartCard
-      title={t("daily.title")}
-      subtitle={t("daily.subtitle", { count: DAILY_TOP_N })}
-      chart={<EChart option={option} height={360} label={t("daily.title")} />}
+      title={title}
+      subtitle={subtitle}
+      chart={<EChart option={option} height={360} label={title} />}
       table={table}
       dimmed={dimmed}
       empty={empty}

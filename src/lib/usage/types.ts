@@ -58,3 +58,29 @@ export interface UsagePayload {
 export interface UsageErrorPayload {
   error: string;
 }
+
+/** One Claude Code session (ccusage `claude session`). */
+export interface SessionInfo {
+  id: string;
+  agent: string;
+  /** Key into {@link UsagePayload.projects}. */
+  projectId: string;
+  /** ISO 8601 timestamps. */
+  firstActivity: string;
+  lastActivity: string;
+  /** Same, as YYYY-MM-DD in the configured timezone, for range filtering. */
+  firstDate: string;
+  lastDate: string;
+  models: string[];
+  input: number;
+  output: number;
+  cacheCreate: number;
+  cacheRead: number;
+  tokens: number;
+  cost: number;
+}
+
+export interface SessionsPayload {
+  fetchedAt: string;
+  sessions: SessionInfo[];
+}

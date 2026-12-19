@@ -41,3 +41,10 @@ export const chrome = {
 
 /** White reads on every dark categorical step. */
 export const LABEL_ON_FILL = "#ffffff";
+
+/** Color of a key given its slot map; unslotted keys (and Other) are neutral. */
+export function slotColor(slots: Map<string, number>, key: string): string {
+  const slot = slots.get(key);
+  return slot == null ? OTHER : SERIES[slot];
+}
+

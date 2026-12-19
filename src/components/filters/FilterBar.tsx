@@ -15,18 +15,24 @@ import { m3 } from "@/theme/m3Tokens.generated";
 import { DateRangeMenu } from "./DateRangeMenu";
 import { MultiSelectMenu } from "./MultiSelectMenu";
 
+type Dimension = "agents" | "projects" | "models";
+
 /** One row above everything it scopes: date range first, then dimensions. */
 export function FilterBar({
   data,
   filters,
   range,
   onChange,
+  dimensions = ["agents", "projects", "models"],
 }: {
   data: UsagePayload;
   filters: Filters;
   range: DateRange;
   onChange: (patch: Partial<Filters>) => void;
+  /** Dimension filters to offer; a page fixed to one project hides some. */
+  dimensions?: Dimension[];
 }) {
+  const show = new Set(dimensions);
   const t = useTranslations();
 
   const options = useMemo(() => {
@@ -43,8 +49,9 @@ export function FilterBar({
   }, [data, t]);
 
   const dirty =
-    filters.range !== DEFAULT_RANGE ||
-    filters.agents.length + filters.projects.length + filters.models.length > 0;
+    filters.range !== DEFAULT_RANGE || dimensions.some((d) => filters[d].length > 0);
+  const reset: Partial<Filters> = { range: DEFAULT_RANGE };
+  for (const d of dimensions) reset[d] = [];
 
   return (
     <Stack
@@ -56,28 +63,34 @@ export function FilterBar({
       aria-label={t("filters.dateRange")}
     >
       <DateRangeMenu filters={filters} range={range} onChange={onChange} />
-      <MultiSelectMenu
-        label={t("filters.agents")}
-        options={options.agents}
-        selected={filters.agents}
-        onChange={(agents) => onChange({ agents })}
-      />
-      <MultiSelectMenu
-        label={t("filters.projects")}
-        options={options.projects}
-        selected={filters.projects}
-        onChange={(projects) => onChange({ projects })}
-      />
-      <MultiSelectMenu
-        label={t("filters.models")}
-        options={options.models}
-        selected={filters.models}
-        onChange={(models) => onChange({ models })}
-      />
+      {show.has("agents") && (
+        <MultiSelectMenu
+          label={t("filters.agents")}
+          options={options.agents}
+          selected={filters.agents}
+          onChange={(agents) => onChange({ agents })}
+        />
+      )}
+      {show.has("projects") && (
+        <MultiSelectMenu
+          label={t("filters.projects")}
+          options={options.projects}
+          selected={filters.projects}
+          onChange={(projects) => onChange({ projects })}
+        />
+      )}
+      {show.has("models") && (
+        <MultiSelectMenu
+          label={t("filters.models")}
+          options={options.models}
+          selected={filters.models}
+          onChange={(models) => onChange({ models })}
+        />
+      )}
       {dirty && (
         <Button
           size="small"
-          onClick={() => onChange({ range: DEFAULT_RANGE, agents: [], projects: [], models: [] })}
+          onClick={() => onChange(reset)}
         >
           {t("filters.reset")}
         </Button>

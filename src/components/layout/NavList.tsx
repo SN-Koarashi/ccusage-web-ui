@@ -13,14 +13,15 @@ export function NavList({
   pathname,
   onNavigate,
 }: {
-  pathname: string;
+  /** Null while the path is unknown (prerendered shell): nothing selected. */
+  pathname: string | null;
   onNavigate: () => void;
 }) {
   const t = useTranslations("nav");
   return (
     <List disablePadding sx={{ display: "grid", gap: 0.5 }}>
       {NAV_ITEMS.map(({ key, href, icon: Icon }) => {
-        const selected = isActive(pathname, href);
+        const selected = pathname != null && isActive(pathname, href);
         return (
           <ListItemButton
             key={key}

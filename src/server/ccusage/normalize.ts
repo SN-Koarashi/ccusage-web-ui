@@ -1,5 +1,5 @@
 import { buildProjectNames } from "@/server/ccusage/projectName";
-import { UNATTRIBUTED, type Fact, type ProjectInfo } from "@/lib/usage/types";
+import { UNATTRIBUTED, type Fact, type ProjectInfo, type SessionInfo } from "@/lib/usage/types";
 
 /* ---------- Shapes printed by ccusage 20.x (only the fields we read) ---------- */
 
@@ -35,6 +35,17 @@ export interface ClaudeInstancesReport {
 /** `ccusage daily --json --by-agent` */
 export interface UnifiedDailyReport {
   daily: { period: string; agents?: (UsageRow & { agent: string })[] }[];
+}
+
+/** `ccusage claude session --json --breakdown` */
+export interface ClaudeSessionsReport {
+  sessions?: (UsageRow & {
+    sessionId: string;
+    projectPath: string;
+    firstActivity?: string;
+    lastActivity: string;
+    totalTokens?: number;
+  })[];
 }
 
 /* ---------- Normalization ---------- */
@@ -164,3 +175,42 @@ export function normalize(
     models: [...new Set(facts.map((f) => f.model))].sort(),
   };
 }
+
+/** YYYY-MM-DD of an instant in a timezone. */
+function dateIn(iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(iso));
+}
+
+export function normalizeSessions(report: ClaudeSessionsReport, timeZone: string): SessionInfo[] {
+  return (report.sessions ?? [])
+    .map((s) => {
+      const first = s.firstActivity ?? s.lastActivity;
+      const input = n(s.inputTokens);
+      const output = n(s.outputTokens);
+      const cacheCreate = n(s.cacheCreationTokens);
+      const cacheRead = n(s.cacheReadTokens);
+      return {
+        id: s.sessionId,
+        agent: "claude",
+        projectId: projectId("claude", s.projectPath),
+        firstActivity: first,
+        lastActivity: s.lastActivity,
+        firstDate: dateIn(first, timeZone),
+        lastDate: dateIn(s.lastActivity, timeZone),
+        models: s.modelsUsed ?? s.modelBreakdowns?.map((m) => m.modelName) ?? [],
+        input,
+        output,
+        cacheCreate,
+        cacheRead,
+        tokens: n(s.totalTokens) || input + output + cacheCreate + cacheRead,
+        cost: n(s.totalCost),
+      };
+    })
+    .sort((a, b) => b.lastActivity.localeCompare(a.lastActivity));
+}
+

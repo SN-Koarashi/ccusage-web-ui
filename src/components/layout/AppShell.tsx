@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import AppBar from "@mui/material/AppBar";
 import Box from "@mui/material/Box";
 import Drawer from "@mui/material/Drawer";
@@ -18,20 +18,37 @@ import { NAV_ITEMS, isActive } from "./navItems";
 
 export const DRAWER_WIDTH = 264;
 
+/*
+ * The current path is only known per request on routes with dynamic params
+ * (e.g. /projects/[id]). Each piece that reads it is a small leaf behind its
+ * own <Suspense>, so the rest of the shell stays in the prerendered shell.
+ */
+
+function CurrentNavList({ onNavigate }: { onNavigate: () => void }) {
+  return <NavList pathname={usePathname()} onNavigate={onNavigate} />;
+}
+
+function PageTitle() {
+  const t = useTranslations();
+  const pathname = usePathname();
+  const current = NAV_ITEMS.find((item) => isActive(pathname, item.href));
+  return <>{current ? t(`nav.${current.key}`) : t("app.title")}</>;
+}
+
 /** M3 navigation drawer (permanent on desktop, modal on mobile) + top app bar. */
 export function AppShell({ children }: { children: ReactNode }) {
   const t = useTranslations();
-  const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
-
-  const current = NAV_ITEMS.find((item) => isActive(pathname, item.href));
+  const close = () => setMobileOpen(false);
 
   const drawerContent = (
     <Box sx={{ px: 1.5, py: 2 }}>
       <Typography variant="subtitle2" color="text.secondary" sx={{ px: 2, pb: 2 }}>
         {t("app.title")}
       </Typography>
-      <NavList pathname={pathname} onNavigate={() => setMobileOpen(false)} />
+      <Suspense fallback={<NavList pathname={null} onNavigate={close} />}>
+        <CurrentNavList onNavigate={close} />
+      </Suspense>
     </Box>
   );
 
@@ -41,7 +58,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <Drawer
           variant="temporary"
           open={mobileOpen}
-          onClose={() => setMobileOpen(false)}
+          onClose={close}
           ModalProps={{ keepMounted: true }}
           sx={{ display: { xs: "block", md: "none" } }}
           slotProps={{ paper: { sx: { width: DRAWER_WIDTH } } }}
@@ -70,7 +87,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               <MenuIcon />
             </IconButton>
             <Typography variant="h6" component="h1" sx={{ flexGrow: 1 }} noWrap>
-              {current ? t(`nav.${current.key}`) : t("app.title")}
+              <Suspense fallback={t("app.title")}>
+                <PageTitle />
+              </Suspense>
             </Typography>
             <RefreshButton />
             <LanguageMenu />

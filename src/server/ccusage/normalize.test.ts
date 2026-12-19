@@ -77,3 +77,41 @@ describe("normalize", () => {
     expect(n.facts[0]).toMatchObject({ model: "x", input: 3, cost: 0.5 });
   });
 });
+
+describe("normalizeSessions", () => {
+  it("maps projects, dates in the timezone, and sorts newest first", async () => {
+    const { normalizeSessions } = await import("./normalize");
+    const sessions = normalizeSessions(
+      {
+        sessions: [
+          {
+            sessionId: "a",
+            projectPath: "-home-me-repo-a",
+            firstActivity: "2026-12-01T15:30:00Z",
+            lastActivity: "2026-12-02T01:00:00Z",
+            inputTokens: 1,
+            outputTokens: 2,
+            totalCost: 3,
+            modelsUsed: ["opus"],
+          },
+          {
+            sessionId: "b",
+            projectPath: "-home-me-repo-b",
+            lastActivity: "2026-12-05T00:00:00Z",
+            totalTokens: 9,
+          },
+        ],
+      },
+      "Asia/Taipei",
+    );
+    expect(sessions.map((s) => s.id)).toEqual(["b", "a"]);
+    const a = sessions[1];
+    expect(a.projectId).toBe("claude:-home-me-repo-a");
+    // 15:30Z is 23:30 in Taipei; 01:00Z next day is 09:00.
+    expect([a.firstDate, a.lastDate]).toEqual(["2026-12-01", "2026-12-02"]);
+    expect(a.tokens).toBe(3);
+    // Missing firstActivity falls back to lastActivity.
+    expect(sessions[0].firstActivity).toBe("2026-12-05T00:00:00Z");
+    expect(sessions[0].tokens).toBe(9);
+  });
+});

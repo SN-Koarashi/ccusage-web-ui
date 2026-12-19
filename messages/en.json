@@ -114,6 +114,73 @@
     "cacheRead": "Cache reads",
     "activeDays": "Active days",
     "lastActive": "Last active",
-    "share": "Cost share"
+    "share": "Cost share",
+    "date": "Date",
+    "model": "Model",
+    "reasoning": "Reasoning",
+    "started": "Started",
+    "lastActivity": "Last activity",
+    "span": "Span",
+    "models": "Models",
+    "session": "Session"
+  },
+  "projects": {
+    "count": "{count} projects with usage",
+    "view": "View",
+    "viewCards": "Cards",
+    "viewTable": "Table",
+    "share": "{value} of total",
+    "lastActive": "Last active {date}",
+    "activeDays": "{count, plural, one {# active day} other {# active days}}",
+    "tokensValue": "{value} tokens",
+    "costValue": "Cost {value}"
+  },
+  "detail": {
+    "back": "All projects",
+    "notFound": "Project not found",
+    "notFoundBody": "This project is not in the current data; it may have no usage left.",
+    "path": "Folder",
+    "dailyByModel": {
+      "title": "Daily usage by model",
+      "subtitle": "Models past the top {count} are grouped as Other"
+    },
+    "tokenTypes": {
+      "title": "Token mix",
+      "subtitle": "Tokens by type (not affected by the metric toggle)"
+    },
+    "models": {
+      "title": "Models",
+      "subtitle": "Usage per model"
+    },
+    "sessions": {
+      "title": "Sessions",
+      "subtitle": "Sessions overlapping the range; figures are whole-session totals",
+      "unavailable": "ccusage has no session data for this agent.",
+      "empty": "No sessions in this period"
+    }
+  },
+  "matrix": {
+    "heatmap": {
+      "title": "Day × Project",
+      "subtitle": "One row per project, one column per day, brighter means more; projects past the top {count} are grouped as Other"
+    },
+    "table": {
+      "title": "Daily project detail",
+      "subtitle": "One row per day × project; sort, search and export to CSV"
+    }
+  },
+  "agents": {
+    "share": "Cost share",
+    "costPerMillion": "Cost per 1M tokens",
+    "topModel": "Top model",
+    "activeDays": "Active days",
+    "daily": {
+      "title": "Daily usage by agent"
+    },
+    "models": {
+      "title": "Agent × model",
+      "subtitle": "Models each agent used; share is of that agent's cost"
+    },
+    "unattributedNote": "ccusage cannot split agents other than Claude Code by project; project views list them as “(unattributed)”."
   }
 }

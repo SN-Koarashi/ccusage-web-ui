@@ -1,5 +1,12 @@
-import { ComingSoon } from "@/components/layout/ComingSoon";
+import { Suspense } from "react";
+
+import { AgentsPage } from "@/components/agents/AgentsPage";
+import { PageSkeleton } from "@/components/dashboard/DataStates";
 
 export default function Page() {
-  return <ComingSoon page="agents" milestone="M3" />;
+  return (
+    <Suspense fallback={<PageSkeleton />}>
+      <AgentsPage />
+    </Suspense>
+  );
 }

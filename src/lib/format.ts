@@ -65,3 +65,24 @@ export function formatMetric(value: number, metric: "cost" | "tokens", locale: s
 export function formatMetricAxis(value: number, metric: "cost" | "tokens", locale: string): string {
   return metric === "cost" ? formatCostCompact(value, locale) : formatTokens(value, locale);
 }
+
+/** Elapsed time in the largest sensible unit: "45 分鐘", "3.5 hr", "2.1 days". */
+export function formatSpan(ms: number, locale: string): string {
+  const minutes = ms / 60_000;
+  const [value, unit] =
+    minutes < 60 ? [Math.max(1, Math.round(minutes)), "minute"] : minutes < 48 * 60 ? [minutes / 60, "hour"] : [minutes / 1440, "day"];
+  return nf(locale, { style: "unit", unit, unitDisplay: "short", maximumFractionDigits: 1 }).format(value);
+}
+
+/** Table timestamps: "2026/11/30 15:12" (zh-TW), "11/30/2026, 15:12" (en). */
+export function formatDateTimeShort(iso: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(iso));
+}
+

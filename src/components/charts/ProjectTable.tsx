@@ -3,8 +3,11 @@
 import { useMemo } from "react";
 import Box from "@mui/material/Box";
 import { DataGrid, type GridColDef } from "@mui/x-data-grid";
-import { zhTW } from "@mui/x-data-grid/locales";
 import { useLocale, useTranslations } from "next-intl";
+
+import { gridLocaleText } from "@/lib/gridLocale";
+
+import { Link, useRouter } from "@/i18n/navigation";
 
 import { ChartCard } from "@/components/charts/ChartCard";
 import { formatCost, formatInteger, formatPercent, formatTokens } from "@/lib/format";
@@ -13,9 +16,6 @@ import type { GroupRow } from "@/lib/usage/aggregate";
 
 type Row = GroupRow & { name: string; agent: string; share: number; swatch: string | null };
 
-const gridLocale = {
-  "zh-TW": zhTW.components.MuiDataGrid.defaultProps.localeText,
-} as Record<string, typeof zhTW.components.MuiDataGrid.defaultProps.localeText | undefined>;
 
 /**
  * Every project in the slice, sortable and exportable. Projects drawn in the
@@ -26,16 +26,24 @@ export function ProjectTable({
   agentOf,
   labelOf,
   swatchOf,
+  hrefOf,
   dimmed,
+  title,
+  subtitle,
 }: {
   rows: GroupRow[];
   agentOf: (projectId: string) => string;
   labelOf: (projectId: string) => string;
   swatchOf: (projectId: string) => string | null;
+  /** Detail page of a project; rows link there. */
+  hrefOf: (projectId: string) => string;
   dimmed: boolean;
+  title?: string;
+  subtitle?: string;
 }) {
   const t = useTranslations();
   const locale = useLocale();
+  const router = useRouter();
 
   const data = useMemo<Row[]>(() => {
     const total = rows.reduce((s, r) => s + r.cost, 0);
@@ -79,7 +87,20 @@ export function ProjectTable({
                 bgcolor: row.swatch ?? "transparent",
               }}
             />
-            <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis" }} title={row.name}>
+            {/* A real link: keyboard and middle-click reach the detail page too. */}
+            <Box
+              component={Link}
+              href={hrefOf(row.key)}
+              onClick={(e: React.MouseEvent) => e.stopPropagation()}
+              title={row.name}
+              sx={{
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                color: "inherit",
+                textDecoration: "none",
+                "&:hover, &:focus-visible": { textDecoration: "underline" },
+              }}
+            >
               {row.name}
             </Box>
           </Box>
@@ -96,12 +117,12 @@ export function ProjectTable({
       num("activeDays", t("columns.activeDays"), (v) => formatInteger(v, locale), 110),
       { field: "lastDate", headerName: t("columns.lastActive"), width: 120 },
     ];
-  }, [t, locale]);
+  }, [t, locale, hrefOf]);
 
   return (
     <ChartCard
-      title={t("charts.projects.title")}
-      subtitle={t("charts.projects.subtitle")}
+      title={title ?? t("charts.projects.title")}
+      subtitle={subtitle ?? t("charts.projects.subtitle")}
       dimmed={dimmed}
       empty={rows.length === 0}
       chart={
@@ -113,15 +134,17 @@ export function ProjectTable({
           autoHeight
           showToolbar
           disableRowSelectionOnClick
+          onRowClick={({ row }) => router.push(hrefOf(row.key))}
           initialState={{
             sorting: { sortModel: [{ field: "cost", sort: "desc" }] },
             pagination: { paginationModel: { pageSize: 10 } },
           }}
           pageSizeOptions={[10, 25, 50]}
-          localeText={gridLocale[locale]}
+          localeText={gridLocaleText(locale)}
           aria-label={t("charts.projects.title")}
           sx={{
             border: 0,
+            "& .MuiDataGrid-row": { cursor: "pointer" },
             "& .MuiDataGrid-cell, & .MuiDataGrid-columnHeader": { fontVariantNumeric: "tabular-nums" },
           }}
         />

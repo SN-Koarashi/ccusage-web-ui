@@ -1,14 +1,17 @@
 import { getServerConfig, type ServerConfig } from "@/server/config";
 import {
   normalize,
+  normalizeSessions,
   type ClaudeInstancesReport,
+  type ClaudeSessionsReport,
   type Normalized,
   type UnifiedDailyReport,
 } from "@/server/ccusage/normalize";
 import { ccusageVersion, runJson } from "@/server/ccusage/runner";
-import type { UsagePayload } from "@/lib/usage/types";
+import type { SessionInfo, SessionsPayload, UsagePayload } from "@/lib/usage/types";
 
 interface Snapshot extends Normalized {
+  sessions: SessionInfo[];
   fetchedAt: number;
   /** Settings the snapshot was built with; a change invalidates it. */
   key: string;
@@ -35,7 +38,7 @@ function cacheKey(config: ServerConfig): string {
 }
 
 async function load(config: ServerConfig): Promise<Snapshot> {
-  const [claude, unified, version] = await Promise.all([
+  const [claude, unified, sessions, version] = await Promise.all([
     runJson<ClaudeInstancesReport>(config, [
       "claude",
       "daily",
@@ -45,11 +48,13 @@ async function load(config: ServerConfig): Promise<Snapshot> {
       config.mode,
     ]),
     runJson<UnifiedDailyReport>(config, ["daily", "--by-agent"]),
+    runJson<ClaudeSessionsReport>(config, ["claude", "session", "--breakdown", "--mode", config.mode]),
     ccusageVersion(config),
   ]);
 
   return {
     ...normalize(claude, unified, config.projectAliases),
+    sessions: normalizeSessions(sessions, config.timezone),
     fetchedAt: Date.now(),
     key: cacheKey(config),
     config: {
@@ -128,3 +133,17 @@ export function toPayload(
     facts,
   };
 }
+
+/** Sessions that overlap [since, until] (a session can span several days). */
+export function toSessionsPayload(
+  { snapshot }: { snapshot: Snapshot },
+  { since, until }: RangeFilter,
+): SessionsPayload {
+  return {
+    fetchedAt: new Date(snapshot.fetchedAt).toISOString(),
+    sessions: snapshot.sessions.filter(
+      (s) => (!since || s.lastDate >= since) && (!until || s.firstDate <= until),
+    ),
+  };
+}
+

@@ -10,6 +10,7 @@ import {
   groupBy,
   stackedDaily,
   summarize,
+  topKeys,
   topWithOther,
 } from "./aggregate";
 import { parseFilters } from "./filters";
@@ -116,3 +117,12 @@ describe("assignSlots", () => {
     expect(slots.has(OTHER_KEY)).toBe(false);
   });
 });
+
+describe("topKeys", () => {
+  it("returns the largest non-zero keys", () => {
+    const withZero = [...facts, fact({ projectId: "claude:zero", cost: 0, input: 1 })];
+    expect(topKeys(withZero, (f) => f.projectId, "cost", 2)).toEqual(["claude:a", "codex:__unattributed__"]);
+    expect(topKeys(withZero, (f) => f.projectId, "cost", 10)).not.toContain("claude:zero");
+  });
+});
+

@@ -256,3 +256,17 @@ export function assignSlots(
   }
   return result;
 }
+
+/** The `n` largest keys by `metric` (non-zero only), largest first. */
+export function topKeys(
+  facts: Fact[],
+  keyOf: (f: Fact) => string,
+  metric: Metric,
+  n: number,
+): string[] {
+  return groupBy(facts, keyOf, metric)
+    .filter((r) => r[metric] > 0)
+    .slice(0, n)
+    .map((r) => r.key);
+}
+
