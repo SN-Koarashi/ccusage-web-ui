@@ -19,6 +19,7 @@ import { SessionTable } from "@/components/charts/SessionTable";
 import { DAILY_TOP_N, StackedDailyChart } from "@/components/charts/StackedDailyChart";
 import { DashboardStates } from "@/components/dashboard/DataStates";
 import { FilterBar } from "@/components/filters/FilterBar";
+import { RemountOnHide } from "@/components/layout/RemountOnHide";
 import { KpiRow } from "@/components/overview/KpiRow";
 import { Link, useRouter } from "@/i18n/navigation";
 import { SERIES, slotColor } from "@/lib/chart/palette";
@@ -93,17 +94,21 @@ export function ProjectDetail() {
               <Typography variant="subtitle2">{t("detail.notFound")}</Typography>
               {t("detail.notFoundBody")}
             </Alert>
-            <Button component={Link} href={back} startIcon={<ArrowBack />}>
-              {t("detail.back")}
-            </Button>
+            <RemountOnHide>
+              <Button component={Link} href={back} startIcon={<ArrowBack />}>
+                {t("detail.back")}
+              </Button>
+            </RemountOnHide>
           </Stack>
         ) : (
           view && (
             <Stack spacing={2}>
               <Box>
-                <Button component={Link} href={back} startIcon={<ArrowBack />} size="small" sx={{ ml: -1, mb: 1 }}>
-                  {t("detail.back")}
-                </Button>
+                <RemountOnHide>
+                  <Button component={Link} href={back} startIcon={<ArrowBack />} size="small" sx={{ ml: -1, mb: 1 }}>
+                    {t("detail.back")}
+                  </Button>
+                </RemountOnHide>
                 <Stack direction="row" spacing={1.5} sx={{ alignItems: "center", flexWrap: "wrap" }} useFlexGap>
                   <Typography variant="h5" component="h2">
                     {names.project(project.id)}
