@@ -16,7 +16,9 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npm run build
+# public/ may be missing from a git checkout (git keeps no empty folders), and
+# the runtime stage copies it.
+RUN mkdir -p public && npm run build
 
 # ---- runtime -------------------------------------------------------------
 FROM node:${NODE_VERSION}-alpine AS runtime
