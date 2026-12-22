@@ -75,7 +75,7 @@ export function useSessions() {
     useQuery({
       queryKey: SESSIONS_KEY,
       queryFn: () => getJson<SessionsPayload>("/api/sessions"),
-      refetchInterval: 60_000,
+      refetchInterval: (q) => (q.state.data?.stale ? 3_000 : 60_000),
     }),
   );
 }
@@ -86,7 +86,7 @@ export function useBlocks() {
     useQuery({
       queryKey: BLOCKS_KEY,
       queryFn: () => getJson<BlocksPayload>("/api/blocks"),
-      refetchInterval: 30_000,
+      refetchInterval: (q) => (q.state.data?.stale ? 3_000 : 30_000),
     }),
   );
 }

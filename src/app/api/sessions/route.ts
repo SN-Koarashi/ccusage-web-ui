@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 
-import { getSnapshot, toSessionsPayload } from "@/server/ccusage/usageService";
+import { getView, toSessionsPayload } from "@/server/ccusage/usageService";
 import type { UsageErrorPayload } from "@/lib/usage/types";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -9,7 +9,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
  * GET /api/sessions?since=YYYY-MM-DD&until=YYYY-MM-DD
  *
  * Claude Code sessions overlapping the range. Shares the usage snapshot, so
- * it is refreshed together with /api/usage.
+ * it is refreshed together with /api/usage. Includes peers' sessions (PEERS).
  */
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const result = await getSnapshot();
+    const result = await getView();
     return Response.json(toSessionsPayload(result, { since, until }), {
       headers: { "Cache-Control": "no-store" },
     });

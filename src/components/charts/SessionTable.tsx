@@ -63,6 +63,14 @@ export function SessionTable({
       { field: "cost", headerName: t("cost"), type: "number", width: 110, valueFormatter: (v: number) => formatCost(v, locale) },
       { field: "id", headerName: t("session"), width: 120, valueFormatter: (v: string) => v.slice(0, 8) },
     ];
+    if (sessions.some((s) => s.source)) {
+      cols.splice(2, 0, {
+        field: "source",
+        headerName: t("source"),
+        width: 130,
+        valueGetter: (v: string | undefined) => v ?? t("thisMachine"),
+      });
+    }
     if (projectColumn) {
       cols.splice(2, 0, {
         field: "projectId",
@@ -72,7 +80,7 @@ export function SessionTable({
       });
     }
     return cols;
-  }, [t, locale, projectColumn]);
+  }, [t, locale, projectColumn, sessions]);
 
   return (
     <DataGrid

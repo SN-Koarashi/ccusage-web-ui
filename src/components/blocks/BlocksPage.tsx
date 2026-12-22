@@ -56,7 +56,8 @@ export function BlocksPage() {
         const activeMs = new Date(b.actualEnd ?? b.end).getTime() - new Date(b.start).getTime();
         return { ...b, activeMs, costPerHour: activeMs > 60_000 ? b.cost / (activeMs / 3_600_000) : 0 };
       });
-    const active = all.find((b) => b.isActive) ?? null;
+    // With peers merged in, several machines can have an active block: show this one's first.
+    const active = all.find((b) => b.isActive && !b.source) ?? all.find((b) => b.isActive) ?? null;
     const finished = all.filter((b) => !b.isActive);
     const totalCost = rows.reduce((s, b) => s + b.cost, 0);
     return {
@@ -70,8 +71,19 @@ export function BlocksPage() {
     };
   }, [blocksQuery.data, derived]);
 
+  const hasPeers = !!blocksQuery.data?.blocks.some((b) => b.source);
   const columns = useMemo<GridColDef<Row>[]>(
     () => [
+      ...(hasPeers
+        ? [
+            {
+              field: "source",
+              headerName: t("columns.source"),
+              width: 130,
+              valueGetter: (v: string | undefined) => v ?? t("columns.thisMachine"),
+            } satisfies GridColDef<Row>,
+          ]
+        : []),
       {
         field: "start",
         headerName: t("columns.started"),
@@ -108,7 +120,7 @@ export function BlocksPage() {
       },
       { field: "models", headerName: t("columns.models"), flex: 1, minWidth: 160, valueGetter: (v: string[]) => v.join(", ") },
     ],
-    [t, locale],
+    [t, locale, hasPeers],
   );
 
   return (

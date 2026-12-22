@@ -122,6 +122,7 @@ Settings come from two places. The second one wins:
 | `PROJECT_ALIASES` | (empty) | Project display names as `folderKey=Name`, comma separated, e.g. `-home-me-repo-foo=Foo` |
 | `CCUSAGE_BIN` | (empty) | Path to a ccusage executable; empty uses the one in `node_modules` |
 | `DATA_DIR` | `./.data` | Where the Settings page saves its file |
+| `PEERS` | (empty) | Other copies of this dashboard to merge in, and to let pull this one: `[name=]host:port`, comma separated or a JSON array, e.g. `office=192.168.1.20:3077,192.168.1.21:3077`. See [Merging other machines](#merging-other-machines) |
 
 Used by Docker Compose only:
 
@@ -133,6 +134,28 @@ Used by Docker Compose only:
 | `TZ` | `Asia/Taipei` | Container timezone, also the default for `CCUSAGE_TIMEZONE` |
 
 Project names are generated automatically by removing the path prefix that all projects share. To change a name, give the project an alias on the Settings page.
+
+### Merging other machines
+
+If you use coding agents on several computers, run this dashboard on each one and list the others in `PEERS`. Every dashboard then shows the usage of all of them together.
+
+Each `PEERS` entry works both ways, so **both sides must list each other**:
+
+- This dashboard pulls the listed dashboard's data from `GET /api/peer/snapshot` and merges it in.
+- The listed host may pull this dashboard's data. `/api/peer/*` answers only this machine itself and the hosts in its `PEERS` (others get `403`); the port is ignored for this check, and host names are resolved through DNS.
+
+```bash
+# On 192.168.1.20                    # On 192.168.1.21
+PEERS=laptop=192.168.1.21:3077       PEERS=desktop=192.168.1.20:3077
+```
+
+- **Reachable from the network**: each dashboard must listen on its LAN address. With Docker, set `CCUSAGE_WEB_LAN_IP`. With Node.js, run `npx next start -H 0.0.0.0 -p 3077` instead of `npm start`.
+- **Addresses**: `host:port` uses http, and the port defaults to `3077` when it is left out. Full URLs such as `https://ccusage.lan/` also work.
+- **No double counting**: `/api/peer/snapshot` returns only the machine's own data, never what it pulled from its peers. Two dashboards can pull each other, and a dashboard that lists its own address ignores that entry.
+- **How data is merged**: a project is a folder, so the same folder path on two machines counts as one project, and this machine's aliases also apply to the folders of its peers. Sessions and billing blocks stay per machine, and their tables gain a **Machine** column.
+- **Caching**: each peer is cached with the same TTL as the local data, and refreshed in the background after it. The first load never waits for a peer: its data appears a few seconds later. The refresh button makes each peer run ccusage again. If a peer cannot be reached, its last data is kept and retried later. The Settings page shows each peer's status and error.
+- **Each machine's own settings**: a peer's data uses that peer's timezone and cost mode.
+- **Version**: update all of the dashboards together. A peer whose API version differs is reported on the Settings page and left out.
 
 ## How it works
 
@@ -166,11 +189,16 @@ All endpoints are meant for local use and return JSON.
 | `GET /api/settings` | The settings in effect, their defaults and where they are saved |
 | `PUT /api/settings` | Save settings. Send a JSON patch; set a field to `null` to reset it to its default |
 | `GET /api/health` | Checks that ccusage runs and returns its version |
+| `GET /api/peer/snapshot?refresh=1` | For other dashboards (`PEERS`): this machine's whole snapshot (usage table, projects, sessions and blocks). It holds only this machine's data and comes from the same cache. Only loopback and the hosts in `PEERS` are let in |
+| `GET /api/peer/sessions/<id>` | For other dashboards: every request in one of this machine's sessions |
+
+`/api/usage`, `/api/sessions` and `/api/blocks` include the data of every peer in `PEERS`. `/api/usage` also lists each peer's status in `peers`.
 
 ## Security and privacy
 
 - **No login**: by default, both the Docker setup and `npm start` listen on `127.0.0.1` only. If you set `CCUSAGE_WEB_LAN_IP`, anyone on that network can view your usage and change the dashboard's settings, so only do it on a network you trust. Never expose the dashboard to the internet.
-- **Your data stays local**: usage data is read and shown only on your computer. The only outgoing connection is ccusage fetching model prices; set `CCUSAGE_OFFLINE=true` to make none at all.
+- **Your data stays local**: usage data is read and shown only on your computer. The only outgoing connection is ccusage fetching model prices; set `CCUSAGE_OFFLINE=true` to make none at all. The exception is `PEERS`: then your usage is also sent, over plain http unless you give an https URL, to the dashboards you list there.
+- **Peer access is an address check, not a login**: `/api/peer/*` trusts the client address that Next.js records (`X-Forwarded-For`). A client on the network can claim another address, but it could already read the same data from the dashboard's other APIs. `PEERS` adds no protection beyond what `CCUSAGE_WEB_LAN_IP` already exposes.
 - **Other websites cannot change your settings**: the settings API accepts only JSON requests sent from the dashboard itself, so another site cannot change them through your browser.
 - **Only the needed field is read**: from Codex session files, the dashboard reads the working directory (`cwd`) and nothing else, not your conversations.
 

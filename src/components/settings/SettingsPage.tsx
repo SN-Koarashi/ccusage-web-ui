@@ -32,7 +32,14 @@ import { useRouter } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { formatDateTime } from "@/lib/format";
 import { agentLabel } from "@/lib/usage/agents";
-import type { CostMode, EffectiveSettings, SettingsPayload, UsagePayload, UserSettings } from "@/lib/usage/types";
+import type {
+  CostMode,
+  EffectiveSettings,
+  PeerStatus,
+  SettingsPayload,
+  UsagePayload,
+  UserSettings,
+} from "@/lib/usage/types";
 import { useDashboard } from "@/lib/usage/useDashboard";
 import { SettingsSaveError, useSaveSettings, useSettings } from "@/lib/usage/useUsage";
 import { buildProjectNames } from "@/server/ccusage/projectName";
@@ -76,6 +83,53 @@ function DefaultHint({ isDefault, value, onReset }: { isDefault: boolean; value:
         </IconButton>
       </Tooltip>
     </Stack>
+  );
+}
+
+/** PEERS from .env (read-only here) and whether each one answers. */
+function PeersSection({ peers }: { peers: PeerStatus[] }) {
+  const t = useTranslations("settings.peers");
+  const locale = useLocale();
+  const state = (p: PeerStatus) =>
+    p.error
+      ? { text: t(p.ok ? "outdated" : "failed", { message: p.error }), color: p.ok ? "warning.main" : "error.main" }
+      : p.ok
+        ? { text: t("ok"), color: "text.primary" }
+        : { text: t(p.loading ? "loading" : "waiting"), color: "text.secondary" };
+
+  return (
+    <Section title={t("title")} subtitle={t("subtitle")}>
+      {peers.length === 0 ? (
+        <Typography color="text.secondary">{t("empty")}</Typography>
+      ) : (
+        <Box sx={{ overflowX: "auto" }}>
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                {(["name", "url", "state", "fetchedAt"] as const).map((k) => (
+                  <TableCell key={k} sx={{ color: "text.secondary" }}>
+                    {t(k)}
+                  </TableCell>
+                ))}
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {peers.map((p) => {
+                const s = state(p);
+                return (
+                  <TableRow key={p.url}>
+                    <TableCell>{p.name}</TableCell>
+                    <TableCell sx={{ fontFamily: "monospace", fontSize: 13 }}>{p.url}</TableCell>
+                    <TableCell sx={{ color: s.color, wordBreak: "break-word" }}>{s.text}</TableCell>
+                    <TableCell>{p.fetchedAt ? formatDateTime(p.fetchedAt, locale) : "—"}</TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </Box>
+      )}
+    </Section>
   );
 }
 
@@ -289,6 +343,8 @@ function SettingsForm({
           </Box>
         )}
       </Section>
+
+      <PeersSection peers={data.peers} />
 
       <Section title={t("language.title")}>
         <RadioGroup

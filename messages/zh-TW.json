@@ -125,7 +125,9 @@
     "costPerHour": "每小時費用",
     "ended": "結束",
     "context": "Context 大小",
-    "time": "時間"
+    "time": "時間",
+    "source": "機器",
+    "thisMachine": "本機"
   },
   "projects": {
     "count": "{count} 個專案有用量",
@@ -313,6 +315,20 @@
     "saveFailed": "儲存失敗：{message}",
     "invalid": "這個值不正確",
     "notWritable": "設定檔所在的資料夾無法寫入，所以設定無法儲存。在 Docker 中請掛載一個可寫入的資料夾並設定 DATA_DIR。",
-    "unsaved": "有尚未儲存的變更"
+    "unsaved": "有尚未儲存的變更",
+    "peers": {
+      "title": "遠端儀表板",
+      "subtitle": "合併到此處顯示用量的其他儀表板。在 .env 的 PEERS 設定；對方也必須在自己的 PEERS 列出本機。",
+      "empty": "未設定。在 .env 的 PEERS 列出其他儀表板（例如 PEERS=192.168.1.20:3077,192.168.1.21:3077），即可合併它們的用量。",
+      "name": "名稱",
+      "url": "位址",
+      "state": "狀態",
+      "fetchedAt": "資料更新時間",
+      "ok": "已連線",
+      "loading": "載入中…",
+      "waiting": "等待中",
+      "failed": "失敗：{message}",
+      "outdated": "顯示先前的資料；最近一次更新失敗：{message}"
+    }
   }
 }

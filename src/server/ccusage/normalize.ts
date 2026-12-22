@@ -277,7 +277,7 @@ function codexDayFacts(
 }
 
 /** Sum facts that share date, agent, project and model (several sessions, say). */
-function mergeFacts(facts: Fact[]): Fact[] {
+export function mergeFacts(facts: Fact[]): Fact[] {
   const merged = new Map<string, Fact>();
   for (const f of facts) {
     const key = `${f.date}\u0000${f.agent}\u0000${f.projectId}\u0000${f.model}`;

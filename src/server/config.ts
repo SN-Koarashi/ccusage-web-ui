@@ -1,4 +1,5 @@
 import type { CostMode, UserSettings } from "@/lib/usage/types";
+import { parsePeers, type Peer } from "@/server/peers/config";
 import { readSettings } from "@/server/settingsStore";
 
 const COST_MODES: readonly CostMode[] = ["auto", "calculate", "display"];
@@ -44,6 +45,8 @@ export interface ServerConfig {
   runTimeoutMs: number;
   /** Raw project key → display name. */
   projectAliases: Map<string, string>;
+  /** Other dashboards to merge in, and to let in on /api/peer/* (PEERS). */
+  peers: Peer[];
 }
 
 /** Defaults from environment variables (or built-in fallbacks). */
@@ -58,6 +61,7 @@ export function getEnvConfig(): ServerConfig {
     cacheTtlMs: int(env.CACHE_TTL_SECONDS, 60) * 1000,
     runTimeoutMs: int(env.CCUSAGE_TIMEOUT_SECONDS, 120) * 1000,
     projectAliases: aliases(env.PROJECT_ALIASES),
+    peers: parsePeers(env.PEERS),
   };
 }
 

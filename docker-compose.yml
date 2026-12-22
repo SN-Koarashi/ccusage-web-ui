@@ -27,6 +27,8 @@ services:
       CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:-60}
       CCUSAGE_TIMEOUT_SECONDS: ${CCUSAGE_TIMEOUT_SECONDS:-120}
       PROJECT_ALIASES: ${PROJECT_ALIASES:-}
+      # Other dashboards to merge in, and to let pull this one (see .env.example).
+      PEERS: ${PEERS:-}
     volumes:
       # Read-only: ccusage reads ~20 agents' folders (~/.claude, ~/.codex,
       # ~/.gemini, ~/.local/share/opencode, ...). Mounting them one by one makes

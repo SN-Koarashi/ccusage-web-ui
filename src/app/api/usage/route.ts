@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 
-import { getSnapshot, toPayload } from "@/server/ccusage/usageService";
+import { getView, toPayload } from "@/server/ccusage/usageService";
 import type { UsageErrorPayload } from "@/lib/usage/types";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
   if (until && !DATE.test(until)) return badRequest("until must be YYYY-MM-DD");
 
   try {
-    const result = await getSnapshot({ force });
+    const result = await getView({ force });
     return Response.json(toPayload(result, { since, until }), {
       headers: { "Cache-Control": "no-store" },
     });

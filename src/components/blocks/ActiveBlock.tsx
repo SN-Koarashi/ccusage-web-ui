@@ -72,6 +72,7 @@ export function ActiveBlock({ block, largestTokens, now }: { block: BlockInfo; l
           <div>
             <Typography variant="subtitle1" component="h2">
               {t("title")}
+              {block.source && ` · ${block.source}`}
             </Typography>
             <Typography variant="body2" color="text.secondary">
               {t("window", {

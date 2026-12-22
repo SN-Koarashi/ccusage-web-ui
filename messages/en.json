@@ -125,7 +125,9 @@
     "costPerHour": "Cost per hour",
     "ended": "Ended",
     "context": "Context size",
-    "time": "Time"
+    "time": "Time",
+    "source": "Machine",
+    "thisMachine": "This machine"
   },
   "projects": {
     "count": "{count} projects with usage",
@@ -313,6 +315,20 @@
     "saveFailed": "Could not save: {message}",
     "invalid": "This value is not valid",
     "notWritable": "The settings folder is not writable, so settings cannot be saved. In Docker, mount a writable folder and set DATA_DIR.",
-    "unsaved": "You have unsaved changes"
+    "unsaved": "You have unsaved changes",
+    "peers": {
+      "title": "Remote dashboards",
+      "subtitle": "Other copies of this dashboard whose usage is merged in here. Set them with PEERS in .env; each must also list this machine in its own PEERS.",
+      "empty": "None. List other dashboards in PEERS in .env (e.g. PEERS=192.168.1.20:3077,192.168.1.21:3077) to merge their usage here.",
+      "name": "Name",
+      "url": "Address",
+      "state": "Status",
+      "fetchedAt": "Data updated",
+      "ok": "Connected",
+      "loading": "Loading…",
+      "waiting": "Waiting",
+      "failed": "Failed: {message}",
+      "outdated": "Showing earlier data; last refresh failed: {message}"
+    }
   }
 }

@@ -60,6 +60,8 @@ export interface UsagePayload {
   models: string[];
   projects: ProjectInfo[];
   facts: Fact[];
+  /** Remote dashboards merged into this payload (PEERS); empty when none are set. */
+  peers: PeerStatus[];
 }
 
 export interface UsageErrorPayload {
@@ -87,6 +89,8 @@ export interface SessionInfo {
   cacheRead: number;
   tokens: number;
   cost: number;
+  /** Name of the peer the session comes from; absent for this machine. */
+  source?: string;
 }
 
 /** One API request inside a session. ccusage reports no per-request cost. */
@@ -125,16 +129,52 @@ export interface BlockInfo {
   /** Only for the active block. */
   burnRate: { costPerHour: number; tokensPerMinute: number } | null;
   projection: { remainingMinutes: number; totalCost: number; totalTokens: number } | null;
+  /** Name of the peer the block comes from; absent for this machine. */
+  source?: string;
 }
 
 export interface BlocksPayload {
   fetchedAt: string;
+  /** True while this server or a peer is still loading or refreshing. */
+  stale: boolean;
   blocks: BlockInfo[];
 }
 
 export interface SessionsPayload {
   fetchedAt: string;
+  stale: boolean;
   sessions: SessionInfo[];
+}
+
+/* ---------- Peers (remote dashboards) ---------- */
+
+/** State of one remote dashboard listed in PEERS. */
+export interface PeerStatus {
+  name: string;
+  url: string;
+  /** Data from this peer is in the payload (possibly old, see `error`). */
+  ok: boolean;
+  /** When the peer last ran ccusage (ISO 8601), if its data was ever received. */
+  fetchedAt: string | null;
+  /** True while the first fetch is still running. */
+  loading: boolean;
+  /** Message of the last failed fetch; null when the last one succeeded. */
+  error: string | null;
+}
+
+/** GET /api/peer/snapshot: this machine's own data, everything the dashboard shows. */
+export interface PeerSnapshotPayload {
+  /** Bumped when the shape changes incompatibly. */
+  version: 1;
+  /** Random per server process; lets a server notice it was given its own address. */
+  instanceId: string;
+  fetchedAt: string;
+  stale: boolean;
+  config: UsagePayload["config"];
+  projects: ProjectInfo[];
+  facts: Fact[];
+  sessions: SessionInfo[];
+  blocks: BlockInfo[];
 }
 
 /* ---------- Settings ---------- */

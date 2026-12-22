@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import { getSessionDetail } from "@/server/ccusage/usageService";
 import type { UsageErrorPayload } from "@/lib/usage/types";
 
-/** GET /api/sessions/<id>: every request of one Claude Code session. */
+/** GET /api/sessions/<id>: every request of one Claude Code session, here or on a peer. */
 export async function GET(_request: NextRequest, ctx: RouteContext<"/api/sessions/[id]">) {
   const { id } = await ctx.params;
   try {
